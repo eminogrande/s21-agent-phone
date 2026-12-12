@@ -1,0 +1,38 @@
+# Local device artifacts, images and logs
+artifacts/
+*.img
+*.img.xz
+*.zip
+*.pit
+*.log
+
+# Models and generated media
+*.gguf
+*.bin
+models/
+
+# Android / Gradle
+.gradle/
+build/
+app/build/
+local.properties
+*.apk
+*.aab
+*.jks
+*.keystore
+
+# Secrets and private device state
+.env
+.env.*
+*.pem
+*.key
+keys/
+local/
+secrets/
+phone-agent.env
+
+# Editors and OS
+.DS_Store
+.idea/
+.vscode/
+*.swp
