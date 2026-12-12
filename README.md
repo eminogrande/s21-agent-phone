@@ -1,164 +1,253 @@
 # S21 Agent Phone
 
-A minimal, local-first **chat-only Android phone** for the Samsung Galaxy S21 Exynos.
+> **First draft suggestion** — intentionally simple and open for the person who builds it.
 
-The device boots directly into one conversation. A small language model runs on-device. The model understands requests and calls narrowly defined tools. Those tools operate Android, install apps, manage files, read notifications, run automations, and expose selected capabilities through MCP. There is no normal home screen, app drawer, Google feed, or Samsung UI.
+Turn a Samsung Galaxy S21 into a personal agent phone.
 
-> **Conversation is the launcher. Tools do the work.**
+The phone has one main interface: **a chat**.
 
-## Project status
+You can leave it at home as an always-on agent, or carry it as your everyday agent phone. When you pick it up, you talk to the same agent directly on the screen. It can use the phone, install apps, work with files, run tools, receive messages, browse, automate tasks, and connect to other services.
 
-**Implementation-ready specification, not a flashable release.**
+No Samsung interface. No Google requirement. No app drawer as the primary experience. No complicated agent framework. No artificial refusal or policy layer added by this project.
 
-The repository defines the product, architecture, security boundaries, tool contracts, build phases, acceptance tests, and lessons from an attempted S21 bring-up. No Android application or custom ROM has been built yet.
+The owner asks. The agent tries to do it. If Android itself requires a tap, permission, password, or confirmation, the phone shows it.
 
-A connected Galaxy S21 is available for the implementer. It has an unlocked bootloader and currently runs OrangeFox recovery. See [`docs/S21_BRINGUP.md`](docs/S21_BRINGUP.md) before touching the phone.
-
-## Product in one screen
-
-1. Boot completes.
-2. The default launcher opens one chat.
-3. The user types or speaks.
-4. A local model responds and proposes tool actions.
-5. Low-risk actions run automatically; sensitive actions require confirmation.
-6. Results appear as compact cards inside the conversation.
-7. Home always returns to the conversation.
-
-The phone should feel like a dedicated conversational appliance, not Android with a chatbot installed on top.
-
-## Design principles
-
-- **Local-first:** local inference is the default; cloud models are optional.
-- **Minimal runtime:** native Kotlin/Android UI and service, not a browser shell.
-- **No mandatory Google:** no Play Services, microG, or Samsung services.
-- **No mandatory Termux:** Termux and Linux containers are optional power-user extensions.
-- **One interface:** chat, tool cards, confirmation sheets, and a hidden maintenance screen.
-- **Small model:** a compact instruction-tuned GGUF model via llama.cpp.
-- **Explicit tools:** every action has a schema, permission level, executor, and audit entry.
-- **Model is not authority:** model output never directly grants Android permissions or executes arbitrary shell.
-- **Fast boot and idle:** no polling loops, no heavyweight framework, no desktop environment.
-- **Recoverable:** hidden maintenance UI, recovery path, and reversible updates.
-- **Honest hardware support:** SM-G991B / `o1s` first; no generic-GSI promises.
-
-## Architecture
+## The idea
 
 ```text
-┌──────────────────────────────────────────────────────────────┐
-│ Android HOME: native Kotlin chat                             │
-│ messages · tool cards · approvals · voice input · maintenance│
-└─────────────────────────────┬────────────────────────────────┘
-                              │ typed internal IPC
-┌─────────────────────────────▼────────────────────────────────┐
-│ Agent foreground service                                     │
-│ conversation state · planner loop · tool registry · policies │
-└──────────────┬──────────────────────────────┬────────────────┘
-               │                              │
-┌──────────────▼─────────────┐  ┌─────────────▼────────────────┐
-│ Local model process        │  │ Tool executors               │
-│ llama.cpp · GGUF · arm64   │  │ Android APIs · intents · a11y│
-│ separate crash boundary    │  │ files · notifications · MCP  │
-└────────────────────────────┘  └─────────────┬────────────────┘
-                                              │
-                              ┌───────────────▼────────────────┐
-                              │ Optional extensions            │
-                              │ remote OpenAI-compatible model │
-                              │ MCP servers · Termux tools     │
-                              └────────────────────────────────┘
+┌──────────────────────────────────┐
+│                                  │
+│          Agent chat              │
+│                                  │
+│  You: Install Signal             │
+│                                  │
+│  Agent: Done. Open it?           │
+│                                  │
+│  You: Research this company      │
+│                                  │
+│  Agent: Working...               │
+│                                  │
+│  ┌────────────────────────────┐  │
+│  │ Ask anything...            │  │
+│  └────────────────────────────┘  │
+└──────────────────────────────────┘
 ```
 
-The local model and agent runtime do not require root. A later custom ROM build may make the agent a privileged system component for smoother package and settings management, but root is not a product requirement.
+The chat is the launcher, assistant, command line, and control surface.
 
-## What the agent can do
+The user should not need to think about apps, settings, files, terminals, models, MCP, or Android internals. Those are tools behind the conversation.
 
-Initial target capabilities:
+## Two ways to use it
 
-- Answer questions and run small local tasks.
-- Install and uninstall applications with confirmation.
-- Launch apps and operate their UI through accessibility.
-- Read, reply to, and dismiss notifications.
-- Open websites and extract selected content.
-- Manage files and shared storage.
-- Inspect battery, storage, network, and device state.
-- Open Android settings panels.
-- Create automations and scheduled actions.
-- Use optional MCP servers.
-- Optionally expose selected commands through Termux.
-- Optionally connect to Telegram or another remote chat transport.
+### Carry it
 
-See [`docs/TOOLS.md`](docs/TOOLS.md) for the initial contracts and Android restrictions.
+Use it like a normal phone, but the home screen is the agent.
 
-## What this is not
+Ask it to:
 
-- Not an Android rewrite from scratch.
-- Not a generic system image.
-- Not a GrapheneOS port.
-- Not a Telegram bot wrapper.
-- Not a normal launcher with a chat widget.
-- Not an unrestricted root shell exposed to a language model.
-- Not a cloud-only assistant.
-- Not a claim of Pixel/GrapheneOS-level verified-boot security on an unlocked Samsung device.
+- install or remove an app;
+- open and operate an app;
+- write or reply to a message;
+- find a file;
+- take a note;
+- research something;
+- change a phone setting;
+- create an automation;
+- run a local script;
+- connect to an MCP server;
+- show any temporary app screen when needed.
 
-## Hardware target
+Pressing Home always returns to the chat.
 
-| Item | Target |
+### Leave it at home
+
+Keep it plugged in and online as an always-on personal agent.
+
+Reach it through the same local chat, SSH, Telegram, WhatsApp, or another small remote transport. It can run scheduled tasks, react to messages, use phone apps, and expose selected tools.
+
+Local and remote conversations should reach the same agent state.
+
+## What to build
+
+Keep the first version small:
+
+1. A bootable, minimal Android base for the S21 `SM-G991B / o1s`.
+2. One native Android chat app that is also the HOME launcher.
+3. One small local model running through llama.cpp.
+4. A tiny agent loop that can answer or call a tool.
+5. A handful of useful phone tools.
+6. Optional remote access.
+
+That is enough.
+
+Do not start by building a new Android operating system from zero. First make the experience work as an app on a proven device-specific Android build. Only package it as a custom ROM after the product works.
+
+## Suggested minimal stack
+
+These are suggestions, not permanent architecture decisions.
+
+| Part | First suggestion |
 |---|---|
-| Device | Samsung Galaxy S21 5G |
-| Model | SM-G991B |
-| Codename | `o1s` |
-| SoC | Exynos 2100 |
-| Architecture | `arm64-v8a` |
-| RAM | 8 GB |
-| Initial OS foundation | Proven device-specific LineageOS build for `o1s` |
-| Google services | None by default |
-| Root | Not required for MVP |
+| Android base | Device-specific LineageOS build for `o1s` |
+| Main interface | Native Kotlin Android chat launcher |
+| Local model | Small 1B–3B GGUF model |
+| Inference | llama.cpp, arm64 |
+| Agent | Small loop: message → model → optional tool → result |
+| Phone control | Android APIs first, accessibility when needed |
+| Storage | Simple local conversation and settings database |
+| Remote access | Optional Telegram, WhatsApp, SSH, or small HTTP bridge |
+| Extra tools | Optional MCP client and Termux |
 
-Other S21 variants are out of scope until explicitly ported and tested.
+Use something else if it is simpler and works better.
 
-## Implementation defaults
+## How open the agent should be
 
-- Kotlin and native Android Views for the launcher/chat hot path.
-- `minSdk` 30; target the SDK used by the chosen Android 16 foundation.
-- Single ABI: `arm64-v8a`.
-- llama.cpp local inference in a separate process.
-- Room for conversation/tool audit data; Android Keystore for secrets.
-- No WebView for the primary chat UI.
-- No analytics or telemetry by default.
-- No Debian container in the core runtime.
-- Optional remote model through an OpenAI-compatible API.
-- Optional MCP client; MCP never bypasses local authorization.
-- GitHub Actions builds and tests the APK; model weights are not committed.
+This is an owner-operated personal device.
 
-## Repository map
+The project should not add a second moral, policy, or refusal system between the owner and the model. Do not build a bureaucracy of risk classes, approval engines, policy documents, or speculative safeguards.
 
-| Document | Purpose |
-|---|---|
-| [`docs/PRODUCT.md`](docs/PRODUCT.md) | Product behavior, UX, setup, and acceptance scenarios |
-| [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | Modules, processes, inference, storage, and Android integration |
-| [`docs/TOOLS.md`](docs/TOOLS.md) | Tool API, initial tools, permissions, and confirmations |
-| [`docs/SECURITY.md`](docs/SECURITY.md) | Threat model, trust boundaries, prompt injection, and release security |
-| [`docs/ROADMAP.md`](docs/ROADMAP.md) | Atomic implementation phases and definition of done |
-| [`docs/S21_BRINGUP.md`](docs/S21_BRINGUP.md) | Verified device history, failed approaches, artifacts, and safe next steps |
-| [`docs/HANDOFF.md`](docs/HANDOFF.md) | Instructions for the next implementer |
-| [`CONTRIBUTING.md`](CONTRIBUTING.md) | Workflow, evidence rules, and review requirements |
+Keep behavior direct:
 
-## Suggested first milestone
+- ordinary requests run;
+- Android-required confirmations remain visible;
+- destructive requests can ask one clear confirmation;
+- passwords and device unlock stay in Android's normal secure UI;
+- everything else should remain simple and owner-controlled.
 
-Prove a device-specific Android foundation boots normally on this exact S21, then build and test the native chat launcher on that foundation. Do not begin with another generic GSI experiment.
+The local model can be replaced. The tools can be replaced. Remote providers are optional. The user owns the phone, data, configuration, and agent.
 
-The implementation sequence is:
+## First tools
 
-1. Baseline Android boot proof.
-2. Native chat shell.
-3. Local model runtime.
-4. Core Android tools.
-5. Chat-only launcher hardening.
-6. Privileged/custom-ROM integration.
-7. Release validation.
+Start with only the tools needed to prove the idea:
 
-## Important warning
+- list, launch, install, and uninstall apps;
+- read and reply to notifications;
+- open Android settings;
+- read and write user-selected files;
+- fetch a webpage;
+- show battery, storage, and network state;
+- control an app through accessibility;
+- run a small named script or Termux command;
+- connect to one MCP server.
 
-The bootloader is unlocked. That makes experimentation possible but removes the stock device's verified-boot guarantee. Do not treat this project as a high-security wallet or primary authentication device until the security limitations in [`docs/SECURITY.md`](docs/SECURITY.md) have been addressed and independently reviewed.
+Add tools only when a real use requires them.
+
+## Local model
+
+Do not choose a model on paper.
+
+Test two or three small models on the real S21. Pick the one that feels best for:
+
+- response quality;
+- tool use;
+- speed;
+- memory;
+- heat;
+- battery.
+
+The phone should still support an optional remote model when the local model is not good enough. Local remains the default idea, not a dogma.
+
+## Minimal interface
+
+The normal interface should contain only:
+
+- conversation history;
+- text input;
+- optional voice button;
+- compact tool progress/results;
+- a small connection/model indicator;
+- a simple settings screen.
+
+No dashboard. No complex workflow builder. No developer console in the main UI. Advanced tools can stay behind chat commands or a small settings page.
+
+## Existing work to reuse
+
+Two existing projects already prove useful parts:
+
+- [`eminogrande/nuri-phone-hermes`](https://github.com/eminogrande/nuri-phone-hermes) — always-on phone agent, messaging bridges, Termux boot, watchdogs.
+- [`eminogrande/phoneuse-agent`](https://github.com/eminogrande/phoneuse-agent) — Android accessibility control, ADB bootstrap, Termux SSH, phone farm.
+
+Reuse working code and lessons. Do not bring their full architecture into this project unless it is actually needed.
+
+## S21 status and lessons
+
+The connected device is a Samsung Galaxy S21 Exynos, `SM-G991B`, codename `o1s`.
+
+Current state:
+
+- bootloader unlocked;
+- OrangeFox recovery boots;
+- phone remains connected for the next implementer;
+- no user data needs preserving;
+- RestlessOS was written to the system partition but never completed an Android boot.
+
+What we learned:
+
+1. Use a device-specific `o1s` ROM first, not another generic GSI.
+2. Verify Download Mode says `OEM LOCK: OFF (U)` before flashing.
+3. Use native Apple Silicon Heimdall on this Mac.
+4. TWRP/OrangeFox can boot while the Android boot image is still rejected.
+5. A successful upload or mount does not prove Android boots.
+6. The likely RestlessOS blocker is the repacked boot image format, not the system image itself.
+7. Do not erase recovery to force boot; the phone reports invalid magic and returns to Download Mode.
+8. The next baseline should use the ROM's own boot image and recommended recovery.
+
+Large local recovery images and logs are kept in the git-ignored `artifacts` folder.
+
+## Build order
+
+### 1. Boot a clean base
+
+Choose a proven device-specific `o1s` ROM and its matching recovery. Boot Android twice. Verify Wi-Fi, display, touch, charging, camera, microphone, USB, and reboot.
+
+### 2. Build the chat launcher
+
+Create a native chat app. Set it as HOME. Make Home always return to chat.
+
+### 3. Run a small local model
+
+Integrate llama.cpp, download one model, and stream a response offline.
+
+### 4. Add a tiny tool loop
+
+Let the model return either text or one tool call. Execute it and return the result.
+
+### 5. Add useful tools
+
+Install apps, operate Android, read notifications, work with files, and connect one MCP.
+
+### 6. Make it always on
+
+Start after boot, survive model crashes, avoid duplicate processes, and support optional remote chat.
+
+### 7. Package it
+
+Once the experience works, integrate the launcher into the `o1s` Android build and publish a repeatable installation.
+
+## First proof
+
+The first meaningful demo is:
+
+1. S21 boots into the chat.
+2. Wi-Fi is connected.
+3. The phone is in airplane mode except Wi-Fi.
+4. User asks: “What can you do?”
+5. Local model answers.
+6. User asks: “Show my battery.”
+7. Agent calls the battery tool and answers.
+8. User asks: “Install F-Droid.”
+9. Android shows its normal install confirmation.
+10. Home returns to chat.
+11. Phone reboots and returns to the same chat.
+
+If this works, the product exists. Everything else can follow from actual use.
+
+## Repository state
+
+This repository is currently a **first-draft suggestion**, not an implementation and not a flashable ROM.
+
+The next person should improve the idea through a working prototype, not through more planning documents.
 
 ## License
 
-MIT. Third-party models, firmware, vendor blobs, and dependencies retain their own licenses and must be reviewed before redistribution.
+MIT. Models, Android source, vendor blobs, and third-party tools keep their own licenses.
