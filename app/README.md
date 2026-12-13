@@ -1,0 +1,48 @@
+# Pocket Agent on RestlessOS
+
+This is an ordinary, removable arm64 Android app. It does not require root, a Google account, or a change of operating system. Try it from the existing launcher first.
+
+- **Idle:** no foreground service, boot receiver, network permission or polling. Battery and help requests use Android directly. The app opens the model only for a chat turn, releases it after the response, and requests cancellation when the activity stops. Android may retain the process and cached file pages. Actual idle drain and temperature need phone measurements.
+- **Chat:** 30 messages stored in private app preferences, with backup disabled. At most the last completed exchange is included in the next prompt. Responses are limited to 96 tokens. Tap **Clear** twice to remove the local conversation. Restoring chat never resubmits a message.
+- **Tools:** try “Show my battery” or “What can you do?”. Typing “Install F-Droid” opens the official website in a browser, not an automatic install. Only direct input can open it. Model output is text and cannot trigger actions.
+- **Home:** the Home button opens Android's Home app settings. Selecting Pocket Agent is optional. Keep the existing launcher installed and switch back in those same settings. This prototype does not include an app drawer.
+
+## Build
+
+Use JDK 17, Android SDK Platform 36, Build Tools 36.0.0, NDK 27.1.12297006 and SDK CMake 3.22.1. The build uses Bash, curl, shasum, tar and zip. On a Mac, run from the repository root:
+
+```sh
+export JAVA_HOME=$(/usr/libexec/java_home -v 17)
+export ANDROID_HOME="$HOME/Library/Android/sdk"
+./app/build.sh
+```
+
+The script verifies the pinned [llama.cpp snapshot](https://github.com/ggml-org/llama.cpp/tree/72a780e6a6b5e64aee96379f67765760003d7948), builds the Android library, and checks the signature and 16 KiB alignment of `build/agent.apk`. This is a locally debug-signed development build, not a release for distribution. No model is included.
+
+## Try it
+
+Obtain [AtomicChat LFM3-1.7B Uncensored AD-Q4_K_M](https://huggingface.co/AtomicChat/LFM3-1.7B-Uncensored-GGUF/tree/3ad712542eb9de349dbd28f2739b69c925cdec7d) under its own license. Put the file in `models/` for the host test. The app checks the exact byte count and SHA-256 before accepting a private copy. It only supports this model and its text-only prompt format.
+
+Transfer the APK and model to the phone and use Android's installer. Alternatively, with USB debugging authorized, explicitly select the **S21**, never an arbitrary attached device:
+
+```sh
+adb devices -l
+# Set S21 to the serial of the intended device, without committing it.
+adb -s "${S21:?select your S21}" install build/agent.apk
+adb -s "$S21" push models/LFM3-1.7B-Uncensored-AD-Q4_K_M.gguf /sdcard/Download/
+```
+
+Open Pocket Agent and tap **Add model**. Select the downloaded GGUF and keep the app visible while it verifies and copies the file. Keep at least 1.2 GB free after transfer. The original download is no longer needed once import succeeds. Disconnect the cable and test in airplane mode. Confirm a fresh offline answer, compare Battery with Settings, and check that closing and reopening the app preserves chat without repeating an action. Turn off USB debugging after testing.
+
+## Local test without a phone
+
+After the Android build, this test uses the same JNI source with the host JDK. With the model argument it checks a real offline reply; omit the argument to test only missing/corrupt model handling and prompt framing.
+
+```sh
+export PATH="$JAVA_HOME/bin:$ANDROID_HOME/cmake/3.22.1/bin:$PATH"
+cmake -S app/native -B build/host -G Ninja -DLLAMA_DIR="$PWD/build/ll" -DCMAKE_BUILD_TYPE=Release
+cmake --build build/host --target agentchat -j 4
+mkdir -p build/javatest
+javac --release 8 -d build/javatest app/src/de/emin/agentphone/LocalModel.java app/test/ModelTest.java
+java -Djava.library.path="$PWD/build/host" -cp build/javatest de.emin.agentphone.ModelTest models/LFM3-1.7B-Uncensored-AD-Q4_K_M.gguf
+```

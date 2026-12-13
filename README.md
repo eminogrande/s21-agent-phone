@@ -1,12 +1,12 @@
 # S21 Agent Phone
 
-> **First draft suggestion** — intentionally simple and open for the person who builds it.
+> **[Pocket Agent prototype](app/README.md)** · optional Android Home app, not firmware. Keep the working RestlessOS installation. The broader feature list below is a proposal.
 
 Turn a Samsung Galaxy S21 into a personal agent phone.
 
 The phone has one main interface: **a chat**.
 
-You can leave it at home as an always-on agent, or carry it as your everyday agent phone. When you pick it up, you talk to the same agent directly on the screen. It can use the phone, install apps, work with files, run tools, receive messages, browse, automate tasks, and connect to other services.
+The goal is to leave it at home as an always-on agent or carry it as an everyday phone. When you pick it up, you talk to the same agent on the screen. Future tools could install apps, work with files, receive messages, browse, automate tasks, and connect to other services.
 
 No Samsung interface. No Google requirement. No app drawer as the primary experience. No complicated agent framework. No artificial refusal or policy layer added by this project.
 
@@ -88,8 +88,8 @@ These are suggestions, not permanent architecture decisions.
 
 | Part | First suggestion |
 |---|---|
-| Android base | Device-specific LineageOS build for `o1s` |
-| Main interface | Native Kotlin Android chat launcher |
+| Android base | Existing RestlessOS installation on `o1s` |
+| Main interface | Native Android views in Java |
 | Local model | Small 1B–3B GGUF model |
 | Inference | llama.cpp, arm64 |
 | Agent | Small loop: message → model → optional tool → result |
@@ -169,36 +169,24 @@ Two existing projects already prove useful parts:
 
 Reuse working code and lessons. Do not bring their full architecture into this project unless it is actually needed.
 
-## S21 status and lessons
+## RestlessOS on the Galaxy S21 — first boot, 2026-12-13
 
-The connected device is a Samsung Galaxy S21 Exynos, `SM-G991B`, codename `o1s`.
+**Keep the working system.** The owner saw RestlessOS start on a Galaxy S21 5G (SM-G991B, Exynos 2100, `o1s`, bootloader build G991BXXSJHZC2). This is one observation, not a reproducible installation guide. RestlessOS is an unofficial GSI, not an official GrapheneOS port.
 
-Current state:
+- **Already installed:** [RestlessOS ARM64 AB 17.0.0-202611021750](https://github.com/cawilliamson/treble_restlessos/releases/tag/17.0.0-202611021750), standard image, not the EROFS variant. The retained archive matched the release digest. Earlier attempts mounted the system but returned to OrangeFox R12.0. OrangeFox reported failures mounting both `/data` and `/metadata`.
+- **What changed:** after backing up the existing images, we replaced only the recovery partition with the [o1s Lineage recovery dated October 6](https://github.com/Macktherealonereally/Exynos-LineageOS-Mack-ROM/releases/tag/lineage-23.2-20261006) and verified its readback. The owner performed a factory reset there. **No LineageOS system package was installed.** We did not replace the kernel, vendor image, or system in this attempt.
+- **Likely explanation, not a proven cause:** the reset may have recreated usable storage and encryption metadata. Both recovery configurations map `/data` to F2FS and use an encryption key directory under `/metadata`. The Lineage recovery configuration also marks `/data` as formattable; the earlier OrangeFox configuration did not. This alone does not establish what the reset did. Changing recovery, resetting and rebooting were not isolated experiments. The reported boot without a new boot image weakens the earlier boot-header rejection theory.
+- **Next evidence:** confirm Android's running build and kernel, then test a normal reboot and Wi-Fi, charging, USB, touch, cameras, microphone and audio. Do not repeat a reset to test the theory. A factory reset is destructive.
 
-- bootloader unlocked;
-- OrangeFox recovery boots;
-- phone remains connected for the next implementer;
-- no user data needs preserving;
-- RestlessOS was written to the system partition but never completed an Android boot.
+### Contributing upstream
 
-What we learned:
-
-1. Use a device-specific `o1s` ROM first, not another generic GSI.
-2. Verify Download Mode says `OEM LOCK: OFF (U)` before flashing.
-3. Use native Apple Silicon Heimdall on this Mac.
-4. TWRP/OrangeFox can boot while the Android boot image is still rejected.
-5. A successful upload or mount does not prove Android boots.
-6. The likely RestlessOS blocker is the repacked boot image format, not the system image itself.
-7. Do not erase recovery to force boot; the phone reports invalid magic and returns to Download Mode.
-8. The next baseline should use the ROM's own boot image and recommended recovery.
-
-Large local recovery images and logs are kept in the git-ignored `artifacts` folder.
+Offer the [RestlessOS maintainers](https://github.com/cawilliamson/treble_restlessos) a short device compatibility report with the exact build, recovery, known failures and a tested/not-tested list. Start in their [support group](https://t.me/restlessos); file a bug only for an observed, reproducible problem. Do not post device identifiers, raw logs or backup images. No report has been submitted on the owner's behalf.
 
 ## Build order
 
-### 1. Boot a clean base
+### 1. Preserve the existing base
 
-Choose a proven device-specific `o1s` ROM and its matching recovery. Boot Android twice. Verify Wi-Fi, display, touch, charging, camera, microphone, USB, and reboot.
+Test Pocket Agent as a normal app first. Changing the default Home app is optional and reversible. No recovery changes are needed.
 
 ### 2. Build the chat launcher
 
@@ -222,7 +210,7 @@ Start after boot, survive model crashes, avoid duplicate processes, and support 
 
 ### 7. Package it
 
-Once the experience works, integrate the launcher into the `o1s` Android build and publish a repeatable installation.
+Publish a repeatable app installation that leaves RestlessOS intact.
 
 ## First proof
 
@@ -244,9 +232,7 @@ If this works, the product exists. Everything else can follow from actual use.
 
 ## Repository state
 
-This repository is currently a **first-draft suggestion**, not an implementation and not a flashable ROM.
-
-The next person should improve the idea through a working prototype, not through more planning documents.
+The [app](app/README.md) is the first slice. Its host inference test is not proof of S21 performance or a completed device trial. It does not yet implement remote messaging, voice, autonomous tools, or a system installer.
 
 ## License
 
