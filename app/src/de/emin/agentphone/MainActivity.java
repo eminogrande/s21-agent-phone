@@ -34,8 +34,9 @@ import org.json.JSONObject;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.io.File;
+import java.io.FileInputStream;
 import java.io.InputStream;
-import java.util.Locale;
 
 /** Single-screen local agent chat. No network, no services, no automatic actions. */
 public class MainActivity extends Activity {
@@ -83,6 +84,13 @@ public class MainActivity extends Activity {
         applyWindow();
         load();
         renderHistory();
+        if (!LocalModel.weights(getFilesDir()).isFile()) {
+            File dir = getExternalFilesDir(null);
+            if (dir != null) {
+                File staged = new File(dir, "lfm3-import.part");
+                if (staged.isFile()) importModel(null, staged);
+            }
+        }
     }
 
     private View buildUi() {
@@ -119,7 +127,7 @@ public class MainActivity extends Activity {
         messageBox.setOrientation(LinearLayout.VERTICAL);
         scroller.addView(messageBox, new FrameLayout.LayoutParams(-1, -2));
         body.addView(scroller, new FrameLayout.LayoutParams(-1, -1));
-        emptyView = makeText("Ask a question or check your battery.\n\n" +
+        emptyView = makeText("Ask a question, check your battery, or type “Open Signal” or “Open WhatsApp”.\n\n" +
                 "For offline chat, add the LFM3 1.7B model. It only runs while answering.", 15, MUTED);
         emptyView.setGravity(Gravity.CENTER);
         emptyView.setLineSpacing(dp(4), 1f);
@@ -280,17 +288,41 @@ public class MainActivity extends Activity {
                 break;
             }
         }
-        if (text.toLowerCase(Locale.ROOT).matches("(install |open )?f-?droid[.!]?")) {
+        String[] target = Agent.launchTarget(text);
+        if (target != null) {
+            // Only explicit user input reaches another app. Never execute model output.
+            openApp(target[0], target[1]);
+            return;
+        }
+        if (text.matches("(?i)install f-?droid[.!?]?")) {
             // Only explicit user input reaches the browser. Never execute model output.
-            try {
-                startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://f-droid.org/")));
-                finishReply(generation, "Opened the official F-Droid site. Download and confirm in Android.");
-            } catch (android.content.ActivityNotFoundException unavailable) {
-                finishReply(generation, "No browser found. Visit https://f-droid.org/ to download F-Droid.");
-            }
+            openFDroidSite();
             return;
         }
         request(text, previousUser, previousAssistant);
+    }
+
+    private void openApp(String label, String packageName) {
+        try {
+            Intent launch = getPackageManager().getLaunchIntentForPackage(packageName);
+            if (launch == null) {
+                finishReply(generation, label + " isn't available on this phone.");
+                return;
+            }
+            startActivity(launch);
+            finishReply(generation, "Opened " + label + ".");
+        } catch (android.content.ActivityNotFoundException | SecurityException unavailable) {
+            finishReply(generation, "Android couldn't open " + label + ".");
+        }
+    }
+
+    private void openFDroidSite() {
+        try {
+            startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://f-droid.org/")));
+            finishReply(generation, "Opened the official F-Droid site. Download and confirm in Android.");
+        } catch (android.content.ActivityNotFoundException | SecurityException unavailable) {
+            finishReply(generation, "No browser found. Visit https://f-droid.org/ to download F-Droid.");
+        }
     }
 
     @Override
@@ -299,10 +331,17 @@ public class MainActivity extends Activity {
         if (request != 1 || result != RESULT_OK || data == null || data.getData() == null || pending) return;
         Uri uri = data.getData();
         if (!"content".equals(uri.getScheme())) return;
+        importModel(uri, null);
+    }
+
+    private void importModel(Uri uri, File staged) {
         startWork("Verifying model…", () -> {
-            try (InputStream in = getContentResolver().openInputStream(uri)) {
+            try (InputStream in = staged == null ? getContentResolver().openInputStream(uri)
+                    : new FileInputStream(staged)) {
                 if (in == null) throw new java.io.IOException();
                 LocalModel.install(getFilesDir(), in);
+                // Only the verified staging copy belongs to us. Never delete a picked document.
+                if (staged != null) staged.delete();
                 return "Ready to chat offline.";
             } catch (Exception wrongFile) {
                 return "Import failed. Choose AtomicChat LFM3-1.7B Uncensored AD-Q4_K_M with 1.2 GB free.";

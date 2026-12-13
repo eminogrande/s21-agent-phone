@@ -7,6 +7,14 @@ import java.nio.file.Files;
 
 public final class ModelTest {
     public static void main(String[] args) throws Exception {
+        if (!"org.thoughtcrime.securesms".equals(Agent.launchTarget("Open Signal")[1])
+                || !"com.whatsapp".equals(Agent.launchTarget("WhatsApp!")[1])
+                || !"org.fdroid.fdroid".equals(Agent.launchTarget("open F-Droid")[1])
+                || !"dev.quanta.quanta_app".equals(Agent.launchTarget("Tarkh")[1])
+                || Agent.launchTarget("Open Signal and send a message") != null
+                || Agent.launchTarget("Tell me about WhatsApp") != null
+                || Agent.launchTarget("Install F-Droid") != null)
+            throw new AssertionError("Only exact app commands should launch an app");
         File dir = Files.createTempDirectory("agent-test").toFile();
         try {
             try {
