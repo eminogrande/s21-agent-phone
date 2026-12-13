@@ -1,8 +1,10 @@
 # S21 Agent Phone
 
-**[2026-12-13 · S21 snapshot 10](https://github.com/eminogrande/s21-agent-phone/releases/tag/s21-2026.12.13.10)** · [Change history](CHANGELOG.md) · [Download inventory and SHA-256](SOURCES.md) · [Full recovery timeline](docs/bring-up.md) · [App instructions](app/README.md)
+**[2026-12-13 · S21 snapshot 11](https://github.com/eminogrande/s21-agent-phone/releases/tag/s21-2026.12.13.11)** · [Change history](CHANGELOG.md) · [Download inventory and SHA-256](SOURCES.md) · [Full recovery timeline](docs/bring-up.md) · [App instructions](app/README.md)
 
 A Samsung Galaxy S21 5G now boots RestlessOS and runs a local chat assistant. **Keep the working installation.** This is not a flashable ROM or an official GrapheneOS or RestlessOS release. Installing Pocket Agent requires no reset, root, firmware changes or bootloader operations.
+
+**[Pi developer and agent handoff](https://github.com/eminogrande/s21-agent-phone/blob/s21-2026.12.13.11/docs/pi-vision-handoff.md)** · [Download Pocket Agent 0.11](https://github.com/eminogrande/s21-agent-phone/releases/tag/s21-2026.12.13.10). Snapshot 11 documents the tested phone behavior. It does not change the app or add vision to the Pi.
 
 **Model choice:** keep LFM3 1.7B for text. It passed 8/8 simulated action checks; Qwen3.5 4B passed 7/8 and guessed an hour for “later”. Nanbeige and LFM3-VL each passed 6/8. On one synthetic receipt, both vision models read the total, small code and circle color correctly. LFM3-VL took 12.7 seconds versus Qwen’s 32.0 after loading. [See test results and limitations](docs/phone-benchmark.md). Nothing was executed from a model response.
 
@@ -40,13 +42,15 @@ The model can read text, selectable PDF text and offline audio transcripts. Long
 
 Try typing **Remember this: I prefer tea**, **Recall: tea**, **/remind 10 Check the oven** or **/new**. Notifications are optional; Android may delay reminders and reboot cancels them. [Instructions and privacy](app/README.md#voice-notes-and-reminders).
 
-**Vision in 0.11:** tap **+**, choose a picture, then send it with an optional question. No manual switch. LFM3-VL 2B answers direct questions like “What’s the total?” itself. For requests such as “Translate this receipt” or “Calculate the tip”, it extracts observations, unloads and passes only text to LFM3 1.7B. A small English/German keyword list chooses the second step; it won’t catch every phrasing. The header and status show the switch. Reattach for another look: saved thumbnails cannot be reanalyzed. [Setup and limits](app/README.md#offline-vision).
+**Vision in 0.11:** tap **+**, choose a picture, then send it with an optional question. No manual switch. LFM3-VL 2B answers direct questions like “What’s the total?” itself. For requests such as “Translate this receipt” or “Calculate the tip”, it extracts observations, unloads and passes only text to LFM3 1.7B. A small English/German keyword list chooses the second step; it won’t catch every phrasing. The header and status show the switch. [Setup and limits](app/README.md#offline-vision).
+
+**Follow up without reattaching:** if the answer showed a receipt code, ask “What was the code?” LFM3 gets the last caption and visible answer when they fit, not the picture or any hidden transcription. For a detail the answer missed, reattach the image and ask explicitly. A new image request starts without earlier chat turns.
 
 **Other models:** open **Tarkh → Models → Installed → Rescan**. Pocket Agent’s private files are invisible to Tarkh; Downloads is not its scan folder either. Separate verified copies are now in the [documented drop folder](https://github.com/RubenTorney/tarkh/tree/v1.3.1). Try the LFM3 and Nanbeige entries with **Web** off. The pack is a companion, not a third chat model. Listing, model startup and performance inside Tarkh still need a handset check. [Pi comparison and next model test](docs/comparison.md).
 
 **Chat:** tap the triangle to send; keyboard Enter adds a line. During a reply the centered square stops generation and keeps the partial answer. The circle matches the one-line field height. Drag vertically through the conversation to dismiss the keyboard.
 
-**Tap LFM3 1.7B** to see saved chat tokens, the prompt and reply counts, model details and **Home app settings**. The header shows the active or last measured context (8,192 text or 4,096 vision) and generation speed. Measurements start with the next model reply on upgrade. Only the last exchange is reused when it fits, so saved chat tokens can exceed the context size. You do not need to clear older messages to free space. Clear removes history and resets the counters.
+**Tap LFM3 1.7B** to see saved chat tokens, the prompt and reply counts, model details and **Home app settings**. The header shows the active or last measured context (8,192 text or 4,096 vision) and generation speed. Measurements start with the next model reply on upgrade. Ordinary text chat reuses only the last exchange when it fits, so saved chat tokens can exceed the context size. You do not need to clear older messages to free space. Clear removes history and resets the counters.
 
 **Long messages:** Long pastes no longer stop at 2,000 characters. Replies appear progressively, then display headings, bullets, emphasis and code. The text reply limit is 1,024 tokens; image reading has a separate 512-token ceiling. Type **continue** if the limit notice appears. Backgrounding chat still stops inference. [Exact limits](app/README.md).
 
@@ -56,6 +60,7 @@ For a new install, follow the [app instructions](app/README.md) and use the [mod
 
 ### What was verified
 
+- **Snapshot 11:** the owner confirmed image reading worked. In a separate host check, the app’s message and prompt code passed the visible receipt answer to the real text model. It repeated `K7M-4082` without image input. This was not a phone UI follow-up or a Pi vision test.
 - **Pocket Agent 0.11 on this S21:** the [synthetic receipt](app/test/market.png) returned the exact amount, code and circle color in **14.94 seconds**. A translation request finished in **42.70 seconds** including both stages. Vision released at 21.04 s, with the first visible text-model token at 33.88 s. These are individual runs after attachment decoding, **not** an estimate of switching overhead alone. [Method and caveats](docs/phone-benchmark.md#pocket-agent-011).
 - Both vision files were imported privately with size and SHA-256 checks. The model screen and image-send setup offer manual import on fresh installs. Cancellation tests stopped a direct answer and stopped at the handoff without a text reply. The composer test checked both model labels and context capacities. The unlocked picker and real photos still need an owner check.
 

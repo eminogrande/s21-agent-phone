@@ -4,6 +4,8 @@
 
 ## Pocket Agent 0.11
 
+[Reproduction checklist for the Pi developer and agent](pi-vision-handoff.md) · [What the next text turn can use](../app/README.md#offline-vision)
+
 Unlike the standalone tests below, these timed the app’s [image route](../app/src/de/emin/agentphone/Agent.java) in [Android instrumentation](../app/test/VisionTest.java). The stopwatch starts after the synthetic PNG is decoded and both files have been installed. It includes model opening, prompt processing, generation, release and test probes, but not tapping through Documents or painting the answer. Individual runs on the same S21, not latency guarantees.
 
 - **Direct:** the 640 × 384 receipt produced `6,40 EUR; K7M-4082; red`. First preview at 13.808 s; finished in 14.938 s with 13 previews. No text model needed.

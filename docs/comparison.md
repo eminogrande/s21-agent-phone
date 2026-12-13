@@ -2,6 +2,8 @@
 
 **Keep LFM3 as the baseline, not as a declared winner.** Pocket Agent and the Pi use the same 1,132,208,000-byte AtomicChat LFM3 1.7B Uncensored AD-Q4_K_M file. The S21 also has matching LiquidAI LFM3 Audio 2B Q4_K_M weights and projector, copied over the local link. [Sources and digests](../SOURCES.md#models).
 
+**[Pi vision handoff](pi-vision-handoff.md):** use the synthetic receipt to test actual image input. The comparisons here pass caption text only. At the documentation check the deployed Pi and public source both matched [the reviewed revision](https://github.com/eminogrande/agent-emin-de/tree/e07b2f8c0021fb08aacfe15a989035a47e402cbf). No Pi vision test or deployment was performed.
+
 **0.11 update:** the public and deployed Pi [revisions](https://github.com/eminogrande/agent-emin-de/tree/6ae7b63fe398137273b89f43b63dc1b1c521141c) matched at the pre-build check. Before release the [public branch](https://github.com/eminogrande/agent-emin-de/tree/e07b2f8c0021fb08aacfe15a989035a47e402cbf) had advanced. Reviewed the Pi-only changes to saved-note punctuation, owner reads by text and voice, reminders, action boundaries and capability messages. They do not change the shared chat strings or any of the 21 inputs. Only the generated reference changed; compiled shared bytecode matched. The phone can now read freshly attached images using its separate [vision path](phone-benchmark.md#pocket-agent-011). Earlier caption-only comparisons and the shared text fixtures do not exercise that path. The Pi remains independent.
 
 The deployed Pi caught up to the reviewed public revision before the last replay. Both returned 21 synthetic answers, not 21 correct answers. We stopped the phone after case 17 at Android thermal status 3 (battery sample 38.9 °C), cooled it and ran 18–21 separately. The phone recalled Mango in both languages, missed the caption follow-up and gave unverified train details. A question about an absent photo received instructions for attaching one, not a reading of a sign. For real pixels use the separate receipt test.
@@ -22,6 +24,8 @@ Both the Pi and the initial 0.10 candidate produced 21 answers. The Pi described
 
 ## What is shared
 
+The settings and 18-case results below describe **0.6**, not today’s phone.
+
 The public [agent revision](https://github.com/eminogrande/agent-emin-de/tree/6ac27b253f0b6676acb6ca6d695bdf70693a022b) matched the deployed Pi checkout when tested. [Shared rules](../app/README.md#shared-behavior) include language, conversational facts, no filler and honest access limits. They are reviewed at release time, not synchronized while you chat. Corrections must be approved and generalized upstream. No chat, notes, audio, private feedback or owner settings travel between agents. We did not change the live Pi services.
 
 - **Pi WhatsApp:** short style, 96 generated tokens, recent excerpts, temperature 0.1. Local transcription, messaging, an independent review Inbox, notes and reminders. It can echo a transcript before the answer.
@@ -30,7 +34,7 @@ The public [agent revision](https://github.com/eminogrande/agent-emin-de/tree/6a
 
 ## Same 18 fictional inputs, different routes
 
-One run on each device used all [18 public scenarios](https://github.com/eminogrande/agent-emin-de/blob/6ac27b253f0b6676acb6ca6d695bdf70693a022b/scripts/phone_cases.json), including the original 12. Pi: the upstream phone rehearsal, with fresh temporary stores, real local model and classifier, unsent messages and no external actions. S21: [instrumentation](../app/test/ParityTest.java) calling the installed chat code with empty case history and explicit follow-ups. Voice cases start at text; image cases use caption **text only**, without the Pi’s attachment marker. The S21 has no image picker. The phone has fixed answers for common capability questions. This compares products, not isolated model scores.
+One run on each device used all [18 public scenarios](https://github.com/eminogrande/agent-emin-de/blob/6ac27b253f0b6676acb6ca6d695bdf70693a022b/scripts/phone_cases.json), including the original 12. Pi: the upstream phone rehearsal, with fresh temporary stores, real local model and classifier, unsent messages and no external actions. S21: [instrumentation](../app/test/ParityTest.java) calling the installed chat code with empty case history and explicit follow-ups. Voice cases start at text; image cases use caption **text only**, without the Pi’s attachment marker. Version 0.6 had no image picker. Version 0.9 added local selection and 0.11 added image reading. The phone has fixed answers for common capability questions. This compares products, not isolated model scores.
 
 Both returned a final answer in **18/18** in this replay. Not 18 correct answers, and not evidence of reliable delivery. Other runs of the same Pi revision saw an interrupted first bike reply. No live messenger or private conversations were tested here.
 
@@ -51,7 +55,7 @@ The first S21 build also misread the German food question and focused on contact
 
 Tarkh 1.3.1 is the original separate app, not the engine under Pocket Agent. It cannot read another app’s private weights. The [Android drop folder](https://github.com/RubenTorney/tarkh/blob/v1.3.1/docs/APP-GUIDE.md) is `Android/media/dev.quanta.quanta_app/models`, not Downloads. Copies of LFM3 and Nanbeige 4.3 3B with DFlash2 were verified there. Original Nanbeige downloads and Pocket Agent weights were kept intact.
 
-**New S21 measurements:** [compare tool proposals, response time and a receipt](phone-benchmark.md). The tests used a separate llama.cpp runner. Tarkh and Pocket Agent did not run the proposals. LFM3 1.7B and Nanbeige are text-only. DFlash2 accelerates generation, not image recognition. The Audio projector handles sound. Pocket Agent's model header is still informational; switching weights in Tarkh requires loading a matching model.
+**New S21 measurements:** [compare tool proposals, response time and a receipt](phone-benchmark.md). The tests used a separate llama.cpp runner. Tarkh and Pocket Agent did not run the proposals. LFM3 1.7B and Nanbeige are text-only. DFlash2 accelerates generation, not image recognition. The Audio projector handles sound. Pocket Agent 0.11 offers vision setup in its model header and selects vision automatically on image send. Tarkh manages its models independently.
 
 1. Go to **Tarkh → Models → Installed → Rescan**. Look for the LFM3 filename, not just the gallery card. The [catalog](https://github.com/RubenTorney/tarkh/blob/v1.3.1/quanta_app/lib/domain/models/model_catalog.dart) also matches LFM3 1.7B to the LFM2.5 card. The companion pack is not a selectable model.
 2. Start LFM3 first, then Nanbeige with the pack beside it. **Web** is an optional app feature, not knowledge in the weights. Leave it off for privacy and a fair offline test. These files were verified, but loading and generation in Tarkh are unverified.

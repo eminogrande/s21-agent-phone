@@ -2,6 +2,13 @@
 
 The release number identifies the whole phone snapshot. Pocket Agent has its own version. Dates are local project dates; older work below was documented retrospectively.
 
+## s21-2026.12.13.11 — Offline vision handoff for the Pi developer and agent
+
+- [Start with the handoff](https://github.com/eminogrande/s21-agent-phone/blob/s21-2026.12.13.11/docs/pi-vision-handoff.md). It links the working S21 code, verified model pair, synthetic receipt, timings and pass criteria for an isolated Pi experiment. No Pi deployment or messaging change.
+- The owner confirmed image reading on the S21. A separate host check fed the visible receipt answer into the next text turn. LFM3 returned the correct code without receiving image data. The latest exchange can fall out of context; reattach for details the answer did not include.
+- Checked the deployed and public Pi revisions and the shared rules. The earlier caption-only replay still does not test pixels. Real-world OCR accuracy, a full phone follow-up test and Pi performance remain open.
+- Documentation only. The installed [Pocket Agent 0.11](https://github.com/eminogrande/s21-agent-phone/releases/tag/s21-2026.12.13.10) and all 60 checksums are unchanged. No new APK or device rollback is needed.
+
 ## s21-2026.12.13.10 — Pocket Agent 0.11: automatic offline image reading
 
 - [Pocket Agent 0.11 for ARM64](https://github.com/eminogrande/s21-agent-phone/releases/download/s21-2026.12.13.10/Pocket-Agent-0.11-arm64.apk) keeps LFM3 1.7B Uncensored for text. Sending an image starts LFM3-VL 2B. A direct request gets a vision answer; English/German caption cues such as “translate” pass extracted observations to the text model after vision releases. A status and context meter show the switch. Picking, importing or restoring a picture never sends it.

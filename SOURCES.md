@@ -1,4 +1,6 @@
-# S21 sources and checksums · s21-2026.12.13.10
+# S21 sources and checksums · s21-2026.12.13.11
+
+[Pi vision handoff](https://github.com/eminogrande/s21-agent-phone/blob/s21-2026.12.13.11/docs/pi-vision-handoff.md) · Documentation only. The [0.11 app release](https://github.com/eminogrande/s21-agent-phone/releases/tag/s21-2026.12.13.10), model files and checksums are unchanged. The receipt is a synthetic test image, not a user photo. No Pi vision package was installed.
 
 This is an inventory of the phone project, not a set of instructions to flash all these files. **Only the installed applications section describes the current APK set managed or observed during this work.** It is not an inventory of private user apps or every Android system package.
 
@@ -70,7 +72,7 @@ The release provides a plain SHA256SUMS file using the names below. Some files h
 | `heimdall-x86_64` | 255200 | `c4ba379a5ea75d108eb89e3bdce1307bdbb592f8a83f25c91217d53b6f5dea65` | Retained Intel binary. Heimdall 2.2.2 under Rosetta failed to end sessions cleanly. |
 | `TWRP_AIO_Fix_v5_GSI_exynos2100.zip` | 8698 | `3001684ea40024911d1db6ef67e8e56618fc2581761a0f14d4a0c2e32432792c` | [Community reference](https://gist.github.com/drnightshadow/cb68f9400a982afbe8b43d785804c38e), not an authenticated original URL. Inspected only; not installed. |
 | `lineage-23.2-20261119-UNOFFICIAL-o1s-NG.zip` | 1293358764 | `3343ea503de5cafc7cca783887f675e9f70176edb89749b57a30843db7abe725` | [November 19 LineageOS alternative](https://github.com/Macktherealonereally/Exynos-LineageOS-Mack-ROM/releases/download/lineage-23.2-20261119/lineage-23.2-20261119-UNOFFICIAL-o1s-NG.zip) · complete Google-free system ZIP verified but **never sideloaded**. |
-| `llama.tar.gz` | 40280206 | `ae4c18b66e8aaadd435fdb9984ebd2e44527c90031422cb5d5f28d86103c568a` | [llama.cpp 72a780e6](https://codeload.github.com/ggml-org/llama.cpp/tar.gz/72a780e6a6b5e64aee96379f67765760003d7948) · source archive pinned in the build. CPU-only JNI, including mtmd for audio. |
+| `llama.tar.gz` | 40280206 | `ae4c18b66e8aaadd435fdb9984ebd2e44527c90031422cb5d5f28d86103c568a` | [llama.cpp 72a780e6](https://codeload.github.com/ggml-org/llama.cpp/tar.gz/72a780e6a6b5e64aee96379f67765760003d7948) · source archive pinned in the build. CPU-only JNI, including mtmd for audio and still images. |
 | `Pocket-Agent-0.1.apk` | 5223020 | `48466bf7f6755ea50addb9dacd5344e4424d1f207e4b4b7d6f5fd441156c29e7` | First local build, tested on the host. Superseded before provisioning. |
 | `Pocket-Agent-0.2.apk` | 5223020 | `667b65791e621c1fd1d32495135594ce58e2ba68d52d9939eed53ff4ae9b6abd` | First launcher installed on this phone. Superseded by 0.3. |
 | `AppStore-36.apk` | 2740009 | `0247e7ad3f244cf7d79a00b1bc5780cbf195da6484ad6545b4940223ddb24e52` | [Bundled App Store 36](https://github.com/GrapheneOS/AppStore/releases/download/36/AppStore-36.apk) · app.grapheneos.apps. Worked after the earlier rollback; superseded again by 37. |
