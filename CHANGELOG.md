@@ -2,6 +2,14 @@
 
 The release number identifies the whole phone snapshot. Pocket Agent has its own version. Dates are local project dates; older work below was documented retrospectively.
 
+## s21-2026.12.13.5 — Pocket Agent 0.7: make microphone taps visible
+
+- Reproduced a dead button during a simulated reply on the S21: 0.6 disabled the mic at full opacity. At idle it had a click listener and was enabled. Audio files were ready, but Android microphone permission was off. The exact state during the reported tap is unknown.
+- Kept the mic interactive. During generation it offers to preserve the partial reply and switch to dictation; during verification or transcription it explains the wait. When access is off, the mic offers Continue or Android app settings. Denial now has a visible recovery path. No automatic recording or permission grant.
+- Installed over 0.6 and checked the APK digest. On-device test touch events reached the expected dialog both at idle and during a simulated reply. Cancelled both. Synthetic English and German transcription checks passed. Removed the temporary test package. Real microphone capture and the Android consent UI need an unlocked handset.
+- The Pi still ran the reviewed 0.6 agent revision at verification. The newer upstream WhatsApp check-ins and diary handling did not change the shared instructions, speech processing or test prompts. No rules or models changed here.
+- Rollback: cancel the dialog to keep typing. If needed, rebuild 0.6 with a higher version code and the same signer. Do not clear chats or uninstall the app.
+
 ## s21-2026.12.13.4 — Pocket Agent 0.6: offline dictation and shared Pi rules
 
 - Updated Pocket Agent in place. Imported both verified LFM3 Audio files from the local Pi. Mic access is optional, recording is foreground only, and a transcript stays an editable, chat-only draft. Added typed private notes, recall, forgetting, fresh context and local reminders. No Clock handler was present, so a non-exported receiver uses inexact Android alarms with optional notifications. Reboot cancels reminders.

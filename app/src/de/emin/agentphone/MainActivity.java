@@ -469,6 +469,10 @@ public class MainActivity extends Activity {
     private void resetMic() {
         recording = null;
         voiceBusy = false;
+        drawMic();
+    }
+
+    private void drawMic() {
         Path mic = new Path();
         mic.addRoundRect(9, 2, 15, 15, 3, 3, Path.Direction.CW);
         mic.moveTo(5, 10);
@@ -503,19 +507,60 @@ public class MainActivity extends Activity {
         super.onRequestPermissionsResult(code, names, results);
         if (code != MIC_PERMISSION && code != NOTIFY_PERMISSION) return;
         boolean granted = results.length > 0 && results[0] == android.content.pm.PackageManager.PERMISSION_GRANTED;
-        String message = code == MIC_PERMISSION
-                ? (granted ? "Tap the mic to record." : "Microphone off. You can still type.")
+        if (code == MIC_PERMISSION && !granted) {
+            if (!isFinishing() && !isDestroyed()) showMicAccess(true);
+            return;
+        }
+        String message = code == MIC_PERMISSION ? "Tap the mic to record."
                 : (granted ? "Tap Send to schedule." : "Notifications off. Nothing scheduled.");
         Toast.makeText(this, message, Toast.LENGTH_SHORT).show();
+    }
+
+    private void showMicAccess(boolean denied) {
+        AlertDialog.Builder dialog = new AlertDialog.Builder(this)
+                .setTitle(denied ? "Microphone is off" : "Enable offline dictation")
+                .setMessage(denied
+                        ? "In app settings, choose Permissions → Microphone. You can still type without it."
+                        : "Allow microphone access, then tap the mic to record. Audio stays on this phone.")
+                .setNegativeButton("Cancel", null)
+                .setNeutralButton("Settings", (d, i) -> {
+                    try {
+                        startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                                Uri.parse("package:" + getPackageName())));
+                    } catch (android.content.ActivityNotFoundException | SecurityException unavailable) {
+                        Toast.makeText(this, "Open Settings → Apps → Pocket Agent → Permissions.",
+                                Toast.LENGTH_LONG).show();
+                    }
+                });
+        if (!denied) dialog.setPositiveButton("Continue", (d, i) ->
+                requestPermissions(new String[]{android.Manifest.permission.RECORD_AUDIO}, MIC_PERMISSION));
+        dialog.show();
     }
 
     private void onMic() {
         if (recording != null) {
             recording.finish = true;
-            micView.setEnabled(false);
+            micView.setContentDescription("Finishing recording");
             return;
         }
-        if (pending) return;
+        if (partial != null) {
+            int turn = generation;
+            new AlertDialog.Builder(this)
+                    .setTitle("Stop reply and dictate?")
+                    .setMessage("Keep the answer so far and switch to the microphone.")
+                    .setNegativeButton("Cancel", null)
+                    .setPositiveButton("Dictate", (d, i) -> {
+                        if (generation != turn || isFinishing() || isDestroyed()) return;
+                        if (partial != null) stopReply();
+                        onMic();
+                    }).show();
+            return;
+        }
+        if (pending) {
+            Toast.makeText(this, voiceBusy ? "Transcribing… Tap ■ to cancel." : "Wait for model verification.",
+                    Toast.LENGTH_SHORT).show();
+            return;
+        }
         if (!LocalModel.voiceReady(getFilesDir())) {
             String name = LocalModel.audioFile(getFilesDir(), LocalModel.AUDIO).isFile()
                     ? "mmproj-LFM3-Audio-2B-Q4_K_M.gguf" : "LFM3-Audio-2B-Q4_K_M.gguf";
@@ -533,7 +578,7 @@ public class MainActivity extends Activity {
             return;
         }
         if (!allowed(android.Manifest.permission.RECORD_AUDIO)) {
-            requestPermissions(new String[]{android.Manifest.permission.RECORD_AUDIO}, MIC_PERMISSION);
+            showMicAccess(false);
             return;
         }
         Voice session = new Voice();
@@ -554,7 +599,8 @@ public class MainActivity extends Activity {
             runOnUiThread(() -> {
                 if (recording != session) return;
                 recording = null;
-                micView.setEnabled(false);
+                drawMic();
+                micView.setContentDescription("Transcribing offline");
                 ((TextView) pendingRow.getChildAt(0)).setText("Transcribing offline…");
             });
             return LocalModel.transcript(getFilesDir(), pcm);
@@ -698,7 +744,6 @@ public class MainActivity extends Activity {
         if (!busy) partial = null;
         boolean replying = partial != null;
         if (!busy) resetMic();
-        micView.setEnabled(!busy || recording != null);
         input.setEnabled(!voiceBusy);
         sendView.setKeepScreenOn(replying || voiceBusy);
         setReplying(replying || voiceBusy);

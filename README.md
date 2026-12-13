@@ -1,6 +1,6 @@
 # S21 Agent Phone
 
-**[2026-12-13 · S21 snapshot 4](https://github.com/eminogrande/s21-agent-phone/releases/tag/s21-2026.12.13.4)** · [Change history](CHANGELOG.md) · [Download inventory and SHA-256](SOURCES.md) · [Full recovery timeline](docs/bring-up.md) · [App instructions](app/README.md)
+**[2026-12-13 · S21 snapshot 5](https://github.com/eminogrande/s21-agent-phone/releases/tag/s21-2026.12.13.5)** · [Change history](CHANGELOG.md) · [Download inventory and SHA-256](SOURCES.md) · [Full recovery timeline](docs/bring-up.md) · [App instructions](app/README.md)
 
 A Samsung Galaxy S21 5G now boots RestlessOS and runs a local chat assistant. **Keep the working installation.** This is not a flashable ROM or an official GrapheneOS or RestlessOS release. Installing Pocket Agent requires no reset, root, firmware changes or bootloader operations.
 
@@ -15,14 +15,14 @@ A Samsung Galaxy S21 5G now boots RestlessOS and runs a local chat assistant. **
 | Browser | Brave 1.101.63 ARM64 launched to its welcome screen. Android now routes HTTPS links to Brave. Vanadium WebView was present but no browser handled links before installation. |
 | Store | Restored the bundled GrapheneOS App Store 36 after 37 repeatedly crashed. See incident below. F-Droid 2.0.3 is also installed. |
 | Messaging | Signal 8.38.5 and WhatsApp 2.26.49.75 installed from their publishers. Launcher entries work; sign in or link accounts on the handset. The existing system Messaging update (19 over 16) was left untouched. |
-| Pocket Agent | **0.6** updated in place. Offline voice drafts, private notes, reminders and reviewed Pi chat rules. Optional microphone and notification permissions; no network permission. Locally debug-signed development APK, not a production signing channel. |
+| Pocket Agent | **0.7** updated in place. Offline voice drafts, private notes, reminders and reviewed Pi chat rules. Optional microphone and notification permissions; no network permission. Locally debug-signed development APK, not a production signing channel. |
 | Offline model | LFM3 1.7B Uncensored AD-Q4_K_M verified and imported into Pocket Agent private storage. Loaded on demand, released after the answer. No Pi, Google account or cloud needed. |
 | Dictation | LiquidAI LFM3 Audio 2B Q4_K_M and matching projector, verified from the Pi over the local link. No model download over the internet. |
 | Alternative | Original Tarkh 1.3.1 kept separate. LFM3 1.7B, Nanbeige 4.3 3B and its DFlash2 pack verified in Tarkh’s model folder. No Qwen download or switch. |
 
 ## Try it
 
-**New in 0.6:** tap the mic, grant access, then tap again to record. Tap ✓ to finish, review the text, then send. A dictated draft cannot run commands. Try typing **Remember this: I prefer tea**, **Recall: tea**, **/remind 10 Check the oven** or **/new**. Notifications are optional; Android may delay reminders and reboot cancels them. [Instructions and privacy](app/README.md#voice-notes-and-reminders).
+**Microphone in 0.7:** tap the mic left of Message → **Continue** → allow microphone access in Android. Tap the mic again to record. If access was denied, use **Settings → Permissions → Microphone**. During a reply, choose **Dictate** to stop and keep the partial answer. Tap ✓ to finish, review the text, then send. A dictated draft cannot run commands. Try typing **Remember this: I prefer tea**, **Recall: tea**, **/remind 10 Check the oven** or **/new**. Notifications are optional; Android may delay reminders and reboot cancels them. [Instructions and privacy](app/README.md#voice-notes-and-reminders).
 
 **Other models:** open **Tarkh → Models → Installed → Rescan**. Pocket Agent’s private files are invisible to Tarkh; Downloads is not its scan folder either. Separate verified copies are now in the [documented drop folder](https://github.com/RubenTorney/tarkh/tree/v1.3.1). Try the LFM3 and Nanbeige entries with **Web** off. The pack is a companion, not a third chat model. Listing, model startup and performance inside Tarkh still need a handset check. [Pi comparison and next model test](docs/comparison.md).
 
@@ -37,6 +37,8 @@ Open Pocket Agent and ask **Show my battery**. Try **Open Brave**, **Open App St
 For a new install, follow the [app instructions](app/README.md) and use the [model source](SOURCES.md#models). The APK does not contain weights. Keep Android’s existing launcher until the phone is tested. Turn off USB debugging after setup.
 
 ### What was verified
+
+- **0.7 on the S21:** reproduced the disabled but undimmed 0.6 mic during a simulated reply. In 0.7, down/up events dispatched through the composer opened the expected dialogs at idle and during a simulated reply. Both were cancelled. Synthetic audio inference passed; actual microphone capture still needs permission and a live test. No settings changed.
 
 - **0.6 on the S21:** the installed app transcribed two synthetic clips with the expected English and German key phrases. Both devices returned answers for 18/18 fictional cases this run, with mistakes; see the [comparison](docs/comparison.md). Isolated notes, reminder parsing with a fake scheduler, voice draft review and centered mic/send/stop controls passed. Both optional permissions stayed off. Cold launch 224 ms, sampled PSS 40,497 KiB after two seconds. The locked display prevented a real microphone, notification or keyboard gesture check.
 

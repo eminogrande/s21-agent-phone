@@ -1,4 +1,4 @@
-# S21 sources and checksums · s21-2026.12.13.4
+# S21 sources and checksums · s21-2026.12.13.5
 
 This is an inventory of the phone project, not a set of instructions to flash all these files. **Only the installed applications section describes the current APK set managed or observed during this work.** It is not an inventory of private user apps or every Android system package.
 
@@ -10,7 +10,7 @@ The release provides a plain SHA256SUMS file using the names below. Some files h
 
 | File | Bytes | SHA-256 | Source and purpose |
 |---|---:|---|---|
-| `Pocket-Agent-0.6-arm64.apk` | 6521452 | `74228354e4d42dd4743a9a9a7bd91fd723e56b4b4dc7c03c750afdd50375c462` | [Project APK](https://github.com/eminogrande/s21-agent-phone/releases/download/s21-2026.12.13.4/Pocket-Agent-0.6-arm64.apk) · de.emin.agentphone 0.6 (6), development build. |
+| `Pocket-Agent-0.7-arm64.apk` | 6521452 | `c80f798aae37f6a701adc42808da0c553c56bebc48dc1b5cce861f5fd2846335` | [Project APK](https://github.com/eminogrande/s21-agent-phone/releases/download/s21-2026.12.13.5/Pocket-Agent-0.7-arm64.apk) · de.emin.agentphone 0.7 (7), development build. |
 | `Bravearm64Universal.apk` | 215094011 | `6732b97211367987c5722584e45f6b96283754a4ce2055b0276abc914ccc333c` | [Brave 1.101.63](https://github.com/brave/brave-browser/releases/download/v1.101.63/Bravearm64Universal.apk) · com.brave.browser (430106304). Publisher asset digest matched. Browser role and welcome screen verified. |
 | `Signal.apk` | 118084319 | `6aba97e2bb592acc281024d48511c96dae66f528461181fe164999e3c0ae2c78` | [Signal 8.38.5](https://updates.signal.org/android/Signal-Android-website-prod-universal-release-8.38.5.apk) · org.thoughtcrime.securesms (179102). Website distribution; update manifest hash and [signer](https://signal.org/android/apk/) matched. |
 | `WhatsApp.apk` | 174638550 | `746867528554699d6f5ae39f3c7444d980ea1361c1ed6f050705bfd6f6114643` | [WhatsApp 2.26.49.75](https://www.whatsapp.com/download/android) · com.whatsapp (264907516). Direct publisher download; both signing keys match [WhatsApp’s published fingerprints](https://www.whatsapp.com/.well-known/assetlinks.json). Temporary CDN URLs deliberately omitted. |
@@ -67,6 +67,7 @@ The release provides a plain SHA256SUMS file using the names below. Some files h
 | `Pocket-Agent-check-0.4b.apk` | 12715 | `45789dea6e89011ff43eaebea0be8af98c298127c641292ad34be55e342974a0` | Temporary 0.4 verification of the composer, model digest, Markdown and a forced 128-token reply limit. Removed after testing. |
 | `Pocket-Agent-0.4-arm64.apk` | 5243500 | `d3e5414ac348f693feebbdee6c0903da68cca95c3dfac6d9464dd1de64dd6f02` | [Previous project APK](https://github.com/eminogrande/s21-agent-phone/releases/download/s21-2026.12.13.2/Pocket-Agent-0.4-arm64.apk) · de.emin.agentphone 0.4 (4), development build. |
 | `Pocket-Agent-0.5-arm64.apk` | 5243500 | `89a5f0e637d0d08a58e6249eabb759b0fd864283439f06081a927c0e781e4e00` | [Previous project APK](https://github.com/eminogrande/s21-agent-phone/releases/download/s21-2026.12.13.3/Pocket-Agent-0.5-arm64.apk) · de.emin.agentphone 0.5 (5), development build. |
+| `Pocket-Agent-0.6-arm64.apk` | 6521452 | `74228354e4d42dd4743a9a9a7bd91fd723e56b4b4dc7c03c750afdd50375c462` | [Previous project APK](https://github.com/eminogrande/s21-agent-phone/releases/download/s21-2026.12.13.4/Pocket-Agent-0.6-arm64.apk) · de.emin.agentphone 0.6 (6), development build. |
 | `Pocket-Agent-0.6-candidate.apk` | 6521452 | `ea08db22d54a948223048a3d9f5dd7e189e28c3d47c3df02bab8f51d34ee05c6` | First test build before prompt and microphone icon refinements. Superseded, not the release APK. |
 | `Pocket-Agent-0.5-candidate.apk` | 5243500 | `53bd6a433c1be27cd119372a3b16047d7bfbb9913bf6894661878ca9986be4c0` | First 0.5 candidate, superseded immediately after icon rendering failed the on-device check. Not the release APK. |
 | `Pocket-Agent-composer-check.apk` | 12715 | `57f5ba0f77b3255866a26afd075968f4e602f533b96589c3dc8f80ed3d5712cb` | Temporary same-signer UI check for one-line layout, Enter configuration, context capacity and centered icons. Replaced by the metrics check. |

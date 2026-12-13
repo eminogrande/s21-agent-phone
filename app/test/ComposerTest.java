@@ -25,14 +25,73 @@ public final class ComposerTest extends Instrumentation {
                 catch (Throwable problem) { failure[0] = problem.toString(); }
             });
             error = failure[0];
+            if (error == null) {
+                micTap(activity, false);
+                micTap(activity, true);
+            }
         } catch (Throwable problem) { error = problem.toString(); }
         boolean passed = error == null;
         Bundle result = new Bundle();
         result.putBoolean("passed", passed);
-        result.putString("message", passed ? "Composer layout, Enter and icons passed" : error);
+        result.putString("message", passed ? "Composer layout, Enter, icons and mic touch checks passed" : error);
         if (!passed) result.putString("error", error);
         finish(passed ? Activity.RESULT_OK : Activity.RESULT_CANCELED, result);
     }
+    // Dispatch a real down/up pair through the composer, without granting Android
+    // permissions or pressing any affirmative dialog button.
+    private void micTap(MainActivity activity, boolean replying) throws Exception {
+        if (!replying && (!LocalModel.voiceReady(activity.getFilesDir())
+                || activity.checkSelfPermission(android.Manifest.permission.RECORD_AUDIO)
+                == android.content.pm.PackageManager.PERMISSION_GRANTED)) return;
+        java.lang.reflect.Field partial = MainActivity.class.getDeclaredField("partial");
+        java.lang.reflect.Field pending = MainActivity.class.getDeclaredField("pending");
+        java.lang.reflect.Method busy = MainActivity.class.getDeclaredMethod("setBusy", String.class);
+        partial.setAccessible(true);
+        pending.setAccessible(true);
+        busy.setAccessible(true);
+        boolean[] hit = {false}, shown = {false};
+        runOnMainSync(() -> {
+            try {
+                if (replying) {
+                    partial.set(activity, "");
+                    pending.setBoolean(activity, true);
+                    busy.invoke(activity, "Synthetic reply");
+                }
+                View root = activity.findViewById(android.R.id.content);
+                View mic = find(root, ImageButton.class, "Dictate offline");
+                if (mic == null || !mic.isEnabled() || !mic.isClickable()) return;
+                Rect bounds = new Rect(0, 0, mic.getWidth(), mic.getHeight());
+                ((ViewGroup) root).offsetDescendantRectToMyCoords(mic, bounds);
+                long now = android.os.SystemClock.uptimeMillis();
+                for (int action : new int[]{MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP}) {
+                    MotionEvent event = MotionEvent.obtain(now, now, action, bounds.centerX(), bounds.centerY(), 0);
+                    try { if (!root.dispatchTouchEvent(event)) return; }
+                    finally { event.recycle(); }
+                }
+                hit[0] = true;
+            } catch (ReflectiveOperationException failed) { throw new AssertionError(failed); }
+        });
+        waitForIdleSync();
+        runOnMainSync(() -> {
+            for (View root : android.view.inspector.WindowInspector.getGlobalWindowViews()) {
+                Button button = root.findViewById(android.R.id.button1);
+                if (button != null && (replying ? "Dictate" : "Continue").contentEquals(button.getText())) {
+                    shown[0] = true;
+                    root.findViewById(android.R.id.button2).performClick();
+                }
+            }
+            if (replying) {
+                try {
+                    pending.setBoolean(activity, false);
+                    busy.invoke(activity, new Object[]{null});
+                } catch (ReflectiveOperationException failed) { throw new AssertionError(failed); }
+            }
+        });
+        waitForIdleSync();
+        if (!hit[0] || !shown[0]) throw new AssertionError("Mic tap " + (replying ? "during reply" : "idle")
+                + ": hit=" + hit[0] + " dialog=" + shown[0]);
+    }
+
     private static String inspect(MainActivity activity) {
         View root = activity.findViewById(android.R.id.content);
         if (root == null) return "No content view";
