@@ -2,6 +2,10 @@
 
 **Keep LFM3 as the baseline, not as a declared winner.** Pocket Agent and the Pi use the same 1,132,208,000-byte AtomicChat LFM3 1.7B Uncensored AD-Q4_K_M file. The S21 also has matching LiquidAI LFM3 Audio 2B Q4_K_M weights and projector, copied over the local link. [Sources and digests](../SOURCES.md#models).
 
+**0.10 update:** The public and deployed Pi [revision](https://github.com/eminogrande/agent-emin-de/tree/bbebe9f26c634acf6578961cc97aa3af75294da9) matched. The 21-case run used disposable stores on the Pi and synthetic inputs on the phone. No messaging or external tools ran. The phone adopted the new general instruction to check priorities on mixed tasks, not the Pi’s service registry, topic messages or private overrides.
+
+Both the Pi and the initial 0.10 candidate produced 21 answers. The Pi described web search as off and recognized the sample service locally. Its mixed-task answer focused on trains, missing the requested draft. The phone directed the web question to Brave, but invented unverified train details and claimed access to the sample service. The final build passed focused S21 checks of cases 19 and 21 including the follow-up, with no model or network needed for those prompts. The rest were not rerun on the final build. This fixes those direct capability checks, not factual accuracy in general.
+
 **0.9 update:** The comparison below describes the earlier 0.6 run. The S21 no longer ends a recording at 60 seconds. It transcribes in [short windows after capture](../app/README.md#voice-notes-and-reminders). The [reviewed Pi revision](https://github.com/eminogrande/agent-emin-de/tree/1eaf1b9ef37e8d767b5c16bb2f583705db313536) changed WhatsApp voice topics, recaps, paging and paused check-ins. Those routes and its extra multi-turn replay are Pi-specific. The shared prompt and 18-case file are unchanged.
 
 ## What is shared
@@ -34,6 +38,10 @@ The first S21 build also misread the German food question and focused on contact
 ## Try other models without replacing Pocket Agent
 
 Tarkh 1.3.1 is the original separate app, not the engine under Pocket Agent. It cannot read another app’s private weights. The [Android drop folder](https://github.com/RubenTorney/tarkh/blob/v1.3.1/docs/APP-GUIDE.md) is `Android/media/dev.quanta.quanta_app/models`, not Downloads. Copies of LFM3 and Nanbeige 4.3 3B with DFlash2 were verified there. Original Nanbeige downloads and Pocket Agent weights were kept intact.
+
+**Vision is a separate model choice.** The two chat files in Tarkh are text models. DFlash2 is a decoding companion, not an image encoder. The LFM3 Audio projector in Pocket Agent handles sound, not pixels. The model header in Pocket Agent is informational. In Tarkh, use **Load installed** for a matching card after rescanning; switching requires loading weights, not an instant toggle. Tarkh’s documented one-tap eye control is for a compatible Qwen4 setup, not these two files.
+
+The pinned [llama.cpp converter](https://github.com/ggml-org/llama.cpp/blob/72a780e6a6b5e64aee96379f67765760003d7948/conversion/lfm3.py) names [LiquidAI LFM3-VL 2B](https://huggingface.co/LiquidAI/LFM3-VL-2B) and implements its vision projector. It is **not installed**. A future offline test needs compatible weights and projector, an image input path instead of a thumbnail-only card, and separate checks for image descriptions and exact transcription of signs, digits and scanned pages. Selectable PDF text extraction is not OCR. Do not infer OCR quality or Tarkh compatibility from converter support.
 
 1. Go to **Tarkh → Models → Installed → Rescan**. Look for the LFM3 filename, not just the gallery card. The [catalog](https://github.com/RubenTorney/tarkh/blob/v1.3.1/quanta_app/lib/domain/models/model_catalog.dart) also matches LFM3 1.7B to the LFM2.5 card. The companion pack is not a selectable model.
 2. Start LFM3 first, then Nanbeige with the pack beside it. **Web** is an optional app feature, not knowledge in the weights. Leave it off for privacy and a fair offline test. These files were verified, but loading and generation in Tarkh are unverified.

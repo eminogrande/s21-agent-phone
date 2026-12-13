@@ -2,6 +2,15 @@
 
 The release number identifies the whole phone snapshot. Pocket Agent has its own version. Dates are local project dates; older work below was documented retrospectively.
 
+## s21-2026.12.13.8 — Pocket Agent 0.10: cleaner chat and honest browser feedback
+
+- Centered the temporary thinking, recording and import notices. Their background is half opaque; the text stays legible. The first words restore the usual opaque chat bubble. Speech streams without a “Transcribing:” prefix.
+- Hide recognized LFM3 tool markup, arguments and internal thinking in assistant previews, interrupted text, finished turns and restored history. The browser markup was generated text, never an instruction the app executed. A blocked browser call now says nothing ran and points to **Open Brave**. No automatic launches, search, new permissions or network access.
+- Reviewed matching Pi and public revisions. Kept the new general mixed-task guidance and the phone’s own reply length. The Pi’s link directory, voice phrasing and WhatsApp routing remain separate. Expanded the shared replay from 18 to 21 cases.
+- Both the Pi and the initial S21 candidate answered all 21 fictional cases. This was not an accuracy score. The candidate falsely claimed access to a service. The release now answers direct service-access and tool-installation questions locally. Rechecked the changed web and service cases, including the follow-up, on the final S21 build, not a second full replay.
+- Host stream and model tests, phone composer checks, split browser markup and Brave intent resolution passed. The separate test package was removed. No owner chat or live microphone was used as test input. An unlocked visual check and loading both models in Tarkh remain open.
+- Pocket Agent alone was updated. No model download, launcher, OS or store change. The previous snapshot remains available; use the existing launcher to step away without uninstalling or deleting private data.
+
 ## s21-2026.12.13.7 — Pocket Agent 0.9: attachments and longer dictation
 
 - Kept the mic on the left and Send on the right. The new **+** sits inside the lower-right corner of the field. Pick, preview, replace or remove one local file before sending. Captions and file text go only to chat.

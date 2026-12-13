@@ -4,6 +4,7 @@ import android.app.*;
 import android.content.Intent;
 import android.graphics.*;
 import android.graphics.drawable.Drawable;
+import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
 import android.text.*;
 import android.util.DisplayMetrics;
@@ -33,7 +34,7 @@ public final class ComposerTest extends Instrumentation {
         boolean passed = error == null;
         Bundle result = new Bundle();
         result.putBoolean("passed", passed);
-        result.putString("message", passed ? "Composer, attachment anchor/removal, wave, send/edit, long draft, icons and mic checks passed" : error);
+        result.putString("message", passed ? "Composer, attachment anchor/removal, wave, send/edit, long draft, icons, status/preview and mic checks passed" : error);
         if (!passed) result.putString("error", error);
         finish(passed ? Activity.RESULT_OK : Activity.RESULT_CANCELED, result);
     }
@@ -115,6 +116,8 @@ public final class ComposerTest extends Instrumentation {
         ImageButton mic = (ImageButton) find(root, ImageButton.class, "Dictate offline");
         if (mic == null || mic.getHeight() != send.getHeight()) return "Mic missing or wrong size";
         if (inkProblem(mic) != null) return "Mic icon " + inkProblem(mic);
+        String statusError = pendingCheck(activity);
+        if (statusError != null) return statusError;
         if (input.length() == 0) {
             View plus = find(root, TextView.class, "Attach file");
             if (plus == null || !plus.hasOnClickListeners() || plus.getParent() != input.getParent()
@@ -159,6 +162,97 @@ public final class ComposerTest extends Instrumentation {
         } finally { activity.setReplying(false); }
         return TextUtils.equals("Send message", send.getContentDescription()) ? null : "Send state did not return";
     }
+    // Exercise actual UI callbacks with a pretend worker, never audio or a real chat turn.
+    private static String pendingCheck(MainActivity activity) {
+        try {
+            java.lang.reflect.Field row = field("pendingRow"), worker = field("worker");
+            java.lang.reflect.Field partial = field("partial"), voice = field("voiceBusy");
+            java.lang.reflect.Field prompt = field("promptTokens"), reply = field("replyTokens"), rate = field("tokenRate");
+            java.lang.reflect.Method busy = method("setBusy", String.class);
+            java.lang.reflect.Method preview = method("preview", byte[].class, int.class, int.class, double.class);
+            java.lang.reflect.Method transcript = method("previewTranscript", byte[].class);
+            View root = activity.findViewById(android.R.id.content);
+            int p = prompt.getInt(activity), n = reply.getInt(activity);
+            double speed = rate.getDouble(activity);
+            if (worker.get(activity) != null) return "Unexpected active worker";
+            try {
+                worker.set(activity, Thread.currentThread());
+                for (boolean speech : new boolean[]{false, true}) {
+                    String label = speech ? "Transcribing offline…" : "Thinking…";
+                    voice.setBoolean(activity, speech);
+                    partial.set(activity, speech ? null : "");
+                    busy.invoke(activity, label);
+                    LinearLayout line = (LinearLayout) row.get(activity);
+                    TextView bubble = (TextView) line.getChildAt(0);
+                    String call = "<tool_call><function=browser>hidden";
+                    if (speech) transcript.invoke(activity, bytes("  "));
+                    else preview.invoke(activity, bytes(call), 2, 1, 4.5);
+                    layout(root);
+                    if (!label.contentEquals(bubble.getText()) || alpha(bubble) != 128
+                            || Color.alpha(bubble.getCurrentTextColor()) != 255
+                            || Math.abs(centerX(bubble, root) - centerX(root, root)) > 2)
+                        return "Missing centered translucent status";
+                    if (speech) transcript.invoke(activity, bytes("Raw words"));
+                    else preview.invoke(activity, bytes(call + "</function></tool_call>Raw words"), 2, 2, 4.5);
+                    layout(root);
+                    if (!"Raw words".contentEquals(bubble.getText()) || alpha(bubble) != 255
+                            || bubble.getLeft() != line.getPaddingLeft()) return "Wrong preview text or style";
+                    if (!speech && (!"Raw words".equals(partial.get(activity)) || prompt.getInt(activity) != 2
+                            || reply.getInt(activity) != 2 || rate.getDouble(activity) != 4.5))
+                        return "Wrong stopped preview or counters";
+                    busy.invoke(activity, new Object[]{null});
+                    if (row.get(activity) != null) return "Status row survived completion";
+                }
+            } finally {
+                worker.set(activity, null);
+                prompt.setInt(activity, p);
+                reply.setInt(activity, n);
+                rate.setDouble(activity, speed);
+                busy.invoke(activity, new Object[]{null});
+            }
+            return null;
+        } catch (ReflectiveOperationException failed) {
+            return "Status test: " + failed;
+        }
+    }
+
+    private static java.lang.reflect.Field field(String name) throws NoSuchFieldException {
+        java.lang.reflect.Field field = MainActivity.class.getDeclaredField(name);
+        field.setAccessible(true);
+        return field;
+    }
+
+    private static java.lang.reflect.Method method(String name, Class<?>... types) throws NoSuchMethodException {
+        java.lang.reflect.Method method = MainActivity.class.getDeclaredMethod(name, types);
+        method.setAccessible(true);
+        return method;
+    }
+
+    private static byte[] bytes(String text) {
+        return text.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+    }
+
+    private static void layout(View root) {
+        DisplayMetrics metrics = root.getResources().getDisplayMetrics();
+        int width = root.getWidth() > 0 ? root.getWidth() : metrics.widthPixels;
+        int height = root.getHeight() > 0 ? root.getHeight() : metrics.heightPixels;
+        root.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(height, View.MeasureSpec.EXACTLY));
+        root.layout(0, 0, width, height);
+    }
+
+    private static int centerX(View view, View root) {
+        int left = 0;
+        for (View child = view; child != null && child != root; child = (View) child.getParent()) left += child.getLeft();
+        return left + view.getWidth() / 2;
+    }
+
+    private static int alpha(TextView view) {
+        Drawable background = view.getBackground();
+        if (!(background instanceof GradientDrawable)) return -1;
+        return ((GradientDrawable) background).getColor().getDefaultColor() >>> 24;
+    }
+
     private static String recordingCheck(MainActivity a, View root, EditText input,
                                          ImageButton mic, ImageButton stop) {
         VoiceWave wave = (VoiceWave) find(root, VoiceWave.class, null);

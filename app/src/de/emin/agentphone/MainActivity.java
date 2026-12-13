@@ -52,6 +52,8 @@ import java.nio.charset.StandardCharsets;
 public class MainActivity extends Activity {
     private static final int BG = 0xFF0E1116, SURFACE = 0xFF191F27, FIELD = 0xFF222A34,
             TEXT = 0xFFE8EEF7, MUTED = 0xFF93A0B4, ACCENT = 0xFF7BE0C3, ON_ACCENT = 0xFF062A24;
+    // A status bubble stays SURFACE at half opacity until real streamed text arrives.
+    private static final int GLASS = (SURFACE & 0xFFFFFF) | 0x80000000;
     private static final int MAX_MESSAGES = 30;
     private static final String PREFS = "agent_chat", KEY = "messages";
 
@@ -79,6 +81,7 @@ public class MainActivity extends Activity {
     private double tokenRate;
     private EditText input;
     private LinearLayout pendingRow;
+    private boolean pendingText;
     private String partial;
     private int generation;
     private boolean pending, clearArmed;
@@ -101,7 +104,7 @@ public class MainActivity extends Activity {
 
         Msg(boolean user, String text, Attachment file) {
             this.user = user;
-            this.text = text;
+            this.text = user ? text : Agent.visibleReply(text, false);
             this.file = file;
         }
 
@@ -783,8 +786,9 @@ public class MainActivity extends Activity {
         String text = new String(bytes, StandardCharsets.UTF_8);
         runOnUiThread(() -> {
             if (worker != source || (!voiceBusy && !loadingFile) || pendingRow == null) return;
+            if (text.trim().isEmpty()) return;
             boolean follow = !scroller.canScrollVertically(1);
-            ((TextView) pendingRow.getChildAt(0)).setText("Transcribing: " + text);
+            showPartial(text);
             if (follow) scrollDown();
         });
     }
@@ -858,18 +862,17 @@ public class MainActivity extends Activity {
 
     private void preview(byte[] snapshot, int prompt, int generated, double rate) {
         Thread source = Thread.currentThread();
-        String text = snapshot == null ? null : new String(snapshot, StandardCharsets.UTF_8);
+        String text = snapshot == null ? null : Agent.visibleReply(new String(snapshot, StandardCharsets.UTF_8), true);
         runOnUiThread(() -> {
             if (worker != source || partial == null || pendingRow == null) return;
             promptTokens = prompt;
             replyTokens = generated;
             tokenRate = rate;
             updateStats();
-            if (text == null) return;
+            if (text == null || text.trim().isEmpty()) return;
             boolean follow = !scroller.canScrollVertically(1);
             partial = text;
-            TextView bubble = (TextView) pendingRow.getChildAt(0);
-            bubble.setText(text);
+            showPartial(text);
             if (follow) scrollDown();
         });
     }
@@ -947,7 +950,8 @@ public class MainActivity extends Activity {
         sendView.setEnabled(!busy || replying || voiceBusy || loadingFile);
         sendView.setAlpha(sendView.isEnabled() ? 1f : 0.4f);
         if (busy) {
-            pendingRow = row(label, false);
+            pendingRow = statusRow(label);
+            pendingText = false;
             messageBox.addView(pendingRow);
             updateEmpty();
             scrollDown();
@@ -977,6 +981,27 @@ public class MainActivity extends Activity {
         showThumb(bubble, file, 164);
         bubble.setOnClickListener(v -> inspectFile(file));
         return line;
+    }
+
+    private LinearLayout statusRow(String text) {
+        LinearLayout line = row(text, false);
+        line.setGravity(Gravity.CENTER_HORIZONTAL);
+        TextView bubble = (TextView) line.getChildAt(0);
+        bubble.setGravity(Gravity.CENTER_HORIZONTAL);
+        bubble.setBackground(round(GLASS, 20));
+        return line;
+    }
+
+    /** Swap the status bubble for a normal left, opaque preview on the first real text. */
+    private void showPartial(String text) {
+        TextView bubble = (TextView) pendingRow.getChildAt(0);
+        if (!pendingText) {
+            pendingText = true;
+            pendingRow.setGravity(Gravity.START);
+            bubble.setGravity(Gravity.START);
+            bubble.setBackground(round(SURFACE, 20));
+        }
+        bubble.setText(text);
     }
 
     private LinearLayout row(String text, boolean user) {

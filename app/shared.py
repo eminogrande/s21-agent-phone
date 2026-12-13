@@ -21,7 +21,7 @@ def git(*command):
 
 revision = git("rev-parse", "--verify", "--end-of-options", args.revision + "^{commit}").strip()
 style = git("show", revision + ":emin/WHATSAPP.md").strip()
-short = "One short sentence, usually under 20 words."
+short = "Usually one sentence under 20 words."
 if style.count(short) != 1:
     raise SystemExit("Review the WhatsApp-only length instruction before updating.")
 style = style.replace(short, "Be concise by default. Give details when asked.")

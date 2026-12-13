@@ -12,6 +12,8 @@ public final class ModelTest {
         if (!"org.thoughtcrime.securesms".equals(Agent.launchTarget("Open Signal")[1])
                 || !"com.whatsapp".equals(Agent.launchTarget("WhatsApp!")[1])
                 || !"com.brave.browser".equals(Agent.launchTarget("Open Brave")[1])
+                || !"com.brave.browser".equals(Agent.launchTarget("Open browser")[1])
+                || !"com.brave.browser".equals(Agent.launchTarget("Brave")[1])
                 || !"com.brave.browser".equals(Agent.launchTarget("browser")[1])
                 || !"app.grapheneos.apps".equals(Agent.launchTarget("Open App Store")[1])
                 || Agent.launchTarget("Open Brave and search for a phone") != null
@@ -21,8 +23,37 @@ public final class ModelTest {
                 || Agent.launchTarget("Tell me about WhatsApp") != null
                 || Agent.launchTarget("Install F-Droid") != null)
             throw new AssertionError("Only exact app commands should launch an app");
+        String call = "<tool_call>\n<function=browser>\n<parameter=query>private"
+                + "</parameter>\n</function>\n</tool_call>";
+        String before = "Before 👋 — **bold**, `code` and _italic_.";
+        String after = "After: 2 < 3 and 4 + 4 = 8.";
+        for (String markup : new String[]{call, "<function=browser>private</function>",
+                "<parameter=query>private</parameter>", "<think>private</think>",
+                "<tool_response>private</tool_response>", "<function_call>private</function_call>"}) {
+            for (int i = 1; i <= markup.length(); i++)
+                if (!before.equals(Agent.visibleReply(before + markup.substring(0, i), true)))
+                    throw new AssertionError("Stream leaked markup at " + i);
+            for (boolean streaming : new boolean[]{true, false}) {
+                String visible = Agent.visibleReply(before + "\n" + markup + "\n" + after, streaming);
+                if (!visible.contains(before) || !visible.contains(after) || visible.contains("private")
+                        || visible.contains("function") || visible.contains("tool_"))
+                    throw new AssertionError("Damaged reply: " + visible);
+            }
+        }
+        String notice = Agent.visibleReply(call, false);
+        if (!notice.contains("Open Brave") || !notice.contains("Nothing ran") || notice.contains("private")
+                || Agent.launchTarget(call) != null || Agent.launchTarget(notice) != null
+                || !notice.equals(Agent.visibleReply("<tool_call><function=browser>private", false))
+                || !notice.equals(Agent.visibleReply(call + call, false)))
+            throw new AssertionError("Bad browser notice");
+        if (!Agent.chat(null, "", "", "Can you search the web?", null).contains("Open Brave"))
+            throw new AssertionError("No browser guidance");
+        String access = Agent.chat(null, "", "", "Can you use example.org tool?", null);
+        if (!access.contains("can’t connect") || !access.equals(Agent.chat(null, "Can you use example.org tool?",
+                access, "Could you install that tool please?", null)))
+            throw new AssertionError("Claimed access to an external tool");
         String shared = LocalModel.prompt("", "", "Hi");
-        if (!shared.contains("Use facts from this chat.") || shared.contains("under 20 words")
+        if (!shared.contains("Use chat facts. Check priorities on mixed tasks.") || shared.contains("under 20 words")
                 || !shared.contains("Never ask for secrets.")) throw new AssertionError("Shared phone rules");
         File dir = Files.createTempDirectory("agent-test").toFile();
         try {

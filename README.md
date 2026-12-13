@@ -1,6 +1,6 @@
 # S21 Agent Phone
 
-**[2026-12-13 · S21 snapshot 7](https://github.com/eminogrande/s21-agent-phone/releases/tag/s21-2026.12.13.7)** · [Change history](CHANGELOG.md) · [Download inventory and SHA-256](SOURCES.md) · [Full recovery timeline](docs/bring-up.md) · [App instructions](app/README.md)
+**[2026-12-13 · S21 snapshot 8](https://github.com/eminogrande/s21-agent-phone/releases/tag/s21-2026.12.13.8)** · [Change history](CHANGELOG.md) · [Download inventory and SHA-256](SOURCES.md) · [Full recovery timeline](docs/bring-up.md) · [App instructions](app/README.md)
 
 A Samsung Galaxy S21 5G now boots RestlessOS and runs a local chat assistant. **Keep the working installation.** This is not a flashable ROM or an official GrapheneOS or RestlessOS release. Installing Pocket Agent requires no reset, root, firmware changes or bootloader operations.
 
@@ -15,24 +15,30 @@ A Samsung Galaxy S21 5G now boots RestlessOS and runs a local chat assistant. **
 | Browser | Brave 1.101.63 ARM64 launched to its welcome screen. Android now routes HTTPS links to Brave. Vanadium WebView was present but no browser handled links before installation. |
 | Store | App Store 37 is installed again; its earlier startup crash has not been retested. See below. F-Droid 2.0.3 is also installed. |
 | Messaging | Signal 8.38.5 and WhatsApp 2.26.49.75 installed from their publishers. Launcher entries work; sign in or link accounts on the handset. The existing system Messaging update (19 over 16) was left untouched. |
-| Pocket Agent | **0.9** updated in place. 🤔 launcher, local attachments, longer offline dictation, private notes, reminders and reviewed Pi chat rules. Optional microphone and notification permissions; no network permission. Locally debug-signed development APK, not a production signing channel. |
+| Pocket Agent | **0.10** updated in place. 🤔 launcher, local attachments, longer offline dictation, private notes, reminders and reviewed Pi chat rules. Optional microphone and notification permissions; no network permission. Locally debug-signed development APK, not a production signing channel. |
 | Offline model | LFM3 1.7B Uncensored AD-Q4_K_M verified and imported into Pocket Agent private storage. Loaded on demand, released after the answer. No Pi, Google account or cloud needed. |
 | Dictation | LiquidAI LFM3 Audio 2B Q4_K_M and matching projector, verified from the Pi over the local link. No model download over the internet. |
 | Alternative | Original Tarkh 1.3.1 kept separate. LFM3 1.7B, Nanbeige 4.3 3B and its DFlash2 pack verified in Tarkh’s model folder. No Qwen download or switch. |
 
 ## Try it
 
+**Chat in 0.10:** “Thinking…” and other temporary notices sit in the center with a half-transparent background. The first words replace the notice with an ordinary opaque bubble. Speech previews no longer start with “Transcribing:”.
+
+**Browser:** a printed tool request is model output, not a browser action. Pocket Agent hides those blocks in previews, completed replies and restored assistant messages. A browser request explains that nothing ran. Type **Open Brave** or **Open browser** to launch Brave yourself. The chat does not search the web.
+
 **Attachments:** tap **+** inside the field, at the bottom right even as you type more lines. The mic stays on the left and Send on the right. Choose one local file. Tap its card to check the content, **×** to remove it or the triangle to send it with an optional question. Picking a new file replaces the card, not your typed draft.
 
 The model can read text, selectable PDF text and offline audio transcripts. Long files show a labeled excerpt. Pictures get a thumbnail, **not visual analysis**. Other formats may only show file information. Nothing is uploaded. [Formats, limits and privacy](app/README.md#attachments).
 
-**Voice in 0.9:** tap the mic to start. If asked, choose **Continue**, grant access in Android and tap the mic again. The text field becomes a live waveform and timer. The mic pulses with your voice.
+**Voice:** tap the mic to start. If asked, choose **Continue**, grant access in Android and tap the mic again. The text field becomes a live waveform and timer. The mic pulses with your voice.
 
 - **Red mic again:** finish and send the transcription to local chat. The old 60-second timer is gone. Keep Pocket Agent in front. Temporary audio uses about 115 MB per hour of free storage; power, storage and Android still limit a session. A transcript that won’t fit one chat turn stays editable instead. Existing typed text is preserved.
 - **■ while recording:** stop and put the transcription into the editor **without sending**. **×** discards a recording.
 - **While transcribing:** words appear progressively after recording ends. Press **■** now to cancel. Leaving the screen also cancels. No partial result is sent, and voice cannot trigger commands.
 
 Try typing **Remember this: I prefer tea**, **Recall: tea**, **/remind 10 Check the oven** or **/new**. Notifications are optional; Android may delay reminders and reboot cancels them. [Instructions and privacy](app/README.md#voice-notes-and-reminders).
+
+**Vision:** neither the installed LFM3 1.7B nor Nanbeige 4.3 3B can inspect photos. LiquidAI’s [LFM3-VL 2B](https://huggingface.co/LiquidAI/LFM3-VL-2B) is a separate candidate to test for reading images, not an installed feature. Pocket Agent’s model header shows information; it does not switch models. See [what to test](docs/comparison.md#try-other-models-without-replacing-pocket-agent).
 
 **Other models:** open **Tarkh → Models → Installed → Rescan**. Pocket Agent’s private files are invisible to Tarkh; Downloads is not its scan folder either. Separate verified copies are now in the [documented drop folder](https://github.com/RubenTorney/tarkh/tree/v1.3.1). Try the LFM3 and Nanbeige entries with **Web** off. The pack is a companion, not a third chat model. Listing, model startup and performance inside Tarkh still need a handset check. [Pi comparison and next model test](docs/comparison.md).
 
@@ -47,6 +53,9 @@ Open Pocket Agent and ask **Show my battery**. Try **Open Brave**, **Open App St
 For a new install, follow the [app instructions](app/README.md) and use the [model source](SOURCES.md#models). The APK does not contain weights. Keep Android’s existing launcher until the phone is tested. Turn off USB debugging after setup.
 
 ### What was verified
+
+- **0.10 on the S21:** tested centered temporary notices at 128/255 background opacity, full-contrast text, normal opaque streamed replies, raw speech previews and counters. A synthetic browser call stayed hidden at every character boundary. Android resolved the typed browser command to Brave without opening a page. A host check also confirmed old assistant turns are filtered before reuse, not literal user messages. Cold launch: 209 ms; PSS after two seconds: 33,819 KiB. No unlocked visual check.
+- The Pi and first 0.10 candidate each answered 21 fictional cases. The candidate incorrectly claimed access to a service. The release passed focused rechecks of the two changed capability cases and the composer. See [comparison and remaining errors](docs/comparison.md). No new vision model was installed.
 
 - **0.9 on the S21:** the **+** stayed inside the field at the lower right for one and three lines. Attachment removal preserved the draft. The system picker resolved; a private test provider supplied UTF-8, an unknown binary, a PNG, a selectable PDF and stereo WAV and M4A speech. Thumbnail, text, metadata fallback, audio key phrases and snapshot round trips passed. No personal files were opened.
 - An over-72-second synthetic take passed multi-window transcription and cumulative preview checks. The long-take and silence test took 73.181 s. Short English and German samples produced 10 and 13 previews in 3.750 s and 4.368 s. All 18 fictional cases returned answers, not necessarily correct. A separate host test with a stand-in recognizer checked sample continuity for 57,616,017 samples (over one hour), cancellation and failure, **not** hour-long speech quality. Cold start: 236 ms; sampled PSS: 35,793 KiB. The phone was locked. Try the real picker, a live recording beyond a minute and keyboard gestures after unlocking.
