@@ -1,10 +1,12 @@
 # S21 Agent Phone
 
-**[2026-12-14 · S21 snapshot 1](https://github.com/eminogrande/s21-agent-phone/releases/tag/s21-2026.12.14.1)** · [Change history](CHANGELOG.md) · [Download inventory and SHA-256](SOURCES.md) · [Full recovery timeline](docs/bring-up.md) · [App instructions](app/README.md)
+**[2026-12-14 · S21 snapshot 2](https://github.com/eminogrande/s21-agent-phone/releases/tag/s21-2026.12.14.2)** · [Change history](CHANGELOG.md) · [Download inventory and SHA-256](SOURCES.md) · [Full recovery timeline](docs/bring-up.md) · [App instructions](app/README.md)
 
 A Samsung Galaxy S21 5G now boots RestlessOS and runs a local chat assistant. **Keep the working installation.** This is not a flashable ROM or an official GrapheneOS or RestlessOS release. Installing Pocket Agent requires no reset, root, firmware changes or bootloader operations.
 
-**[Pi developer and agent handoff](https://github.com/eminogrande/s21-agent-phone/blob/s21-2026.12.14.1/docs/pi-vision-handoff.md)** · [Download Pocket Agent 0.12](https://github.com/eminogrande/s21-agent-phone/releases/tag/s21-2026.12.14.1). The phone now answers follow-up questions about the previous image reading. This is not a Pi deployment.
+**[Final handover: what works, what to test next, and how to reproduce it](https://github.com/eminogrande/s21-agent-phone/blob/s21-2026.12.14.2/docs/handover.md)**
+
+**[Pi developer and agent handoff](https://github.com/eminogrande/s21-agent-phone/blob/s21-2026.12.14.2/docs/pi-vision-handoff.md)** · [Download Pocket Agent 0.13](https://github.com/eminogrande/s21-agent-phone/releases/tag/s21-2026.12.14.2). The same offline model now gets a more detailed request when you send a picture without a caption.
 
 **Model choice:** keep LFM3 1.7B for text. It passed 8/8 simulated action checks; Qwen3.5 4B passed 7/8 and guessed an hour for “later”. Nanbeige and LFM3-VL each passed 6/8. On one synthetic receipt, both vision models read the total, small code and circle color correctly. LFM3-VL took 12.7 seconds versus Qwen’s 32.0 after loading. [See test results and limitations](docs/phone-benchmark.md). Nothing was executed from a model response.
 
@@ -19,7 +21,7 @@ A Samsung Galaxy S21 5G now boots RestlessOS and runs a local chat assistant. **
 | Browser | Brave 1.101.63 ARM64 launched to its welcome screen. Android now routes HTTPS links to Brave. Vanadium WebView was present but no browser handled links before installation. |
 | Store | App Store 37 is installed again; its earlier startup crash has not been retested. See below. F-Droid 2.0.3 is also installed. |
 | Messaging | Signal 8.38.5 and WhatsApp 2.26.49.75 installed from their publishers. Launcher entries work; sign in or link accounts on the handset. The existing system Messaging update (19 over 16) was left untouched. |
-| Pocket Agent | **0.12** updated in place. 🤔 launcher, automatic offline image reading, longer offline dictation, private notes, reminders and reviewed Pi chat rules. Optional microphone and notification permissions; no network permission. Locally debug-signed development APK, not a production signing channel. |
+| Pocket Agent | **0.13** updated in place. 🤔 launcher, automatic offline image reading, longer offline dictation, private notes, reminders and reviewed Pi chat rules. Optional microphone and notification permissions; no network permission. Locally debug-signed development APK, not a production signing channel. |
 | Offline model | LFM3 1.7B Uncensored AD-Q4_K_M verified and imported into Pocket Agent private storage. Loaded on demand, released after the answer. No Pi, Google account or cloud needed. |
 | Dictation | LiquidAI LFM3 Audio 2B Q4_K_M and matching projector, verified from the Pi over the local link. No model download over the internet. |
 | Alternative | Original Tarkh 1.3.1 kept separate. LFM3 1.7B, Nanbeige 4.3 3B and its DFlash2 pack verified in Tarkh’s model folder. Qwen3.5 4B and its image projector added beside them. Tarkh and its files remain independent of Pocket Agent. |
@@ -42,9 +44,9 @@ The model can read text, selectable PDF text and offline audio transcripts. Long
 
 Try typing **Remember this: I prefer tea**, **Recall: tea**, **/remind 10 Check the oven** or **/new**. Notifications are optional; Android may delay reminders and reboot cancels them. [Instructions and privacy](app/README.md#voice-notes-and-reminders).
 
-**Offline vision:** tap **+**, choose a picture, then send it with an optional question. No manual switch. LFM3-VL 2B answers direct questions like “What’s the total?” itself. For requests such as “Translate this receipt” or “Calculate the tip”, it extracts observations, unloads and passes only text to LFM3 1.7B. A small English/German keyword list chooses the second step; it won’t catch every phrasing. The header and status show the switch. [Setup and limits](app/README.md#offline-vision).
+**Offline vision:** tap **+**, pick a picture and send it **without a caption** for a detailed description of the subject, other objects, colors, positions, surroundings and readable text. For a shorter answer, add a question like “What is this? One sentence.” No manual switch. LFM3-VL 2B answers direct questions like “What’s the total?” itself. For requests such as “Translate this receipt” or “Calculate the tip”, it extracts observations, unloads and passes only text to LFM3 1.7B. A small English/German keyword list chooses the second step; it won’t catch every phrasing. The header and status show the switch. [Setup and limits](app/README.md#offline-vision).
 
-**Photo follow-ups in 0.12:** ask “What was the code?” and then “What color was the circle?” The next three turns can use the original caption and the answer you saw. LFM3 reads that text, not the pixels or a hidden transcription. Reattach for details the answer missed. A new attachment or `/new` ends the previous photo context.
+**Photo follow-ups:** ask “What was the code?” and then “What color was the circle?” The next three turns can use the original caption and the answer you saw. LFM3 reads that text, not the pixels or a hidden transcription. Reattach for details the answer missed. A new attachment or `/new` ends the previous photo context.
 
 **Other models:** open **Tarkh → Models → Installed → Rescan**. Pocket Agent’s private files are invisible to Tarkh; Downloads is not its scan folder either. Separate verified copies are now in the [documented drop folder](https://github.com/RubenTorney/tarkh/tree/v1.3.1). Try the LFM3 and Nanbeige entries with **Web** off. The pack is a companion, not a third chat model. Listing, model startup and performance inside Tarkh still need a handset check. [Pi comparison and next model test](docs/comparison.md).
 
@@ -60,6 +62,7 @@ For a new install, follow the [app instructions](app/README.md) and use the [mod
 
 ### What was verified
 
+- **0.13 on the S21:** on the same uncaptioned receipt, the new description included the two colored shapes and code that 0.12 omitted. It took about 31 seconds instead of 16 and misread the background shade. Three follow-ups recovered the code, circle color and total. [Results and limitations](docs/phone-benchmark.md#pocket-agent-013).
 - **0.12 on the S21:** reproduced two failed photo follow-ups on 0.11. With the fix, the same composer returned the code, color and total correctly across three questions in English and German, then stopped including the photo turn. Each follow-up took about 9–11 seconds. The final translation also preserved the amount, code and both English item names. [Before/after transcript and timings](docs/phone-benchmark.md#pocket-agent-012). One synthetic receipt is not a guarantee for other photos.
 - **Snapshot 11:** the owner confirmed image reading worked. In a separate host check, the app’s message and prompt code passed the visible receipt answer to the real text model. It repeated `K7M-4082` without image input. This was not a phone UI follow-up or a Pi vision test.
 - **Pocket Agent 0.11 on this S21:** the [synthetic receipt](app/test/market.png) returned the exact amount, code and circle color in **14.94 seconds**. A translation request finished in **42.70 seconds** including both stages. Vision released at 21.04 s, with the first visible text-model token at 33.88 s. These are individual runs after attachment decoding, **not** an estimate of switching overhead alone. [Method and caveats](docs/phone-benchmark.md#pocket-agent-011).

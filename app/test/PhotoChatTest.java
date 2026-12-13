@@ -19,8 +19,13 @@ public final class PhotoChatTest extends Instrumentation {
     private SharedPreferences chat;
     private MainActivity activity;
     private Throwable failure;
+    private boolean description;
 
-    @Override public void onCreate(Bundle args) { super.onCreate(args); start(); }
+    @Override public void onCreate(Bundle args) {
+        super.onCreate(args);
+        description = args != null && "description".equals(args.getString("mode"));
+        start();
+    }
 
     // Substitute only the preference store, before the activity can load the owner's chat.
     @Override public Activity newActivity(ClassLoader loader, String name, Intent intent)
@@ -62,7 +67,7 @@ public final class PhotoChatTest extends Instrumentation {
                     throw new AssertionError("Wrong turn order");
                 String text = answer.getString("t").trim();
                 result.putLong(label + "_ms", SystemClock.elapsedRealtime() - start);
-                result.putString(label, text.substring(0, Math.min(160, text.length())));
+                result.putString(label, text.substring(0, Math.min(description ? 800 : 160, text.length())));
                 return text;
             }
             SystemClock.sleep(100);
@@ -80,10 +85,13 @@ public final class PhotoChatTest extends Instrumentation {
             activity = (MainActivity) startActivitySync(new Intent(Intent.ACTION_MAIN)
                     .setClassName(getTargetContext(), MainActivity.class.getName())
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
-            String photo = turn("Read the receipt. Give only the total including currency, the code exactly, "
-                    + "and the color of the circle, separated by semicolons.", receipt, result, "photo");
-            if (!photo.contains("K7M-4082") || !photo.contains("red") || !photo.contains("6,40"))
+            String photo = turn(description ? "" : "Read the receipt. Give only the total including currency, "
+                    + "the code exactly, and the color of the circle, separated by semicolons.", receipt, result, "photo");
+            if (!photo.contains("K7M-4082") || !photo.matches("(?is).*\\bred\\b.*") || !photo.contains("6,40"))
                 throw new AssertionError("Wrong source reading");
+            if (description && (!photo.matches("(?is).*\\bblue (square|rectangle)\\b.*")
+                    || !photo.matches("(?is).*\\bred circle\\b.*")))
+                throw new AssertionError("Missing visual details");
             String code = turn("What does the code in the picture say?", null, result, "code");
             String color = turn("What color was the circle in the photo?", null, result, "color");
             if (!code.contains("K7M-4082") || code.contains("red") || code.contains("6,40")

@@ -500,7 +500,7 @@ public class MainActivity extends Activity {
             if (answer.user || !question.user || NEW_CHAT.equals(answer.text)) break;
             if (question.file != null && question.file.hasImage()) {
                 if (file == null) photo = new String[]{
-                        question.text.isEmpty() ? "Describe this image and read its text." : question.text,
+                        question.text.isEmpty() ? Agent.IMAGE_DESCRIPTION : question.text,
                         answer.text};
                 break;
             }

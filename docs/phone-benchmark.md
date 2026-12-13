@@ -2,6 +2,20 @@
 
 **Keep LFM3 1.7B for text and evaluate LFM3-VL only when an image is attached.** The current model was the only one to pass all eight checks. The fastest model was not the most reliable. These are S21 measurements, not Pi estimates or tests of the Tarkh app. The original benchmark used Pocket Agent 0.10 as the reference. This experiment gave a separate program imaginary tools; nothing in the program can set a timer, search notes, send a message or open an app.
 
+## Pocket Agent 0.13
+
+**Same receipt, same model, different default request.** The [isolated composer test](../app/test/PhotoChatTest.java) sent the [synthetic PNG](../app/test/market.png) with no caption. Timing runs from the composer send to the saved response, after decoding. The first comparison below is one timed sample per version, not a speed forecast.
+
+- **0.12 · 15.819 s:** the brief description gave the shop, items, prices and total but missed both colored shapes and the small code. It failed the new detail check.
+- **0.13 · 30.808 s:** the response included those receipt details, `K7M-4082` and the relative positions and colors of the shapes on the right. It called the nearly square blue rectangle a square and the white background light gray. More detail does not guarantee more accuracy.
+- **Text follow-up · 24.865 s:** “What color was the circle in the photo?” returned red, with some repetition. Only the caption substitute and visible description were reused, not pixels. Longer descriptions also take longer for the text model to read.
+
+In a second run with the **three-turn test**, the blank-caption report took 30.516 s. LFM3 returned the code (24.794 s), circle color (28.170 s) and total in German (29.575 s). The latter two answers repeated themselves, and the color answer repeated the wrong background shade. The fourth question got attachment guidance in 0.116 s. This checks reuse of stated facts, not the ability to answer questions about omitted details.
+
+**Explicit caption control:** the same 0.13 build returned just `6,40 EUR; K7M-4082; red` in 14.843 s. The same three follow-ups took 10.264 s, 10.317 s and 10.615 s; context expired on the fourth question (0.106 s). The longer visible report costs time on later turns too. Use a specific question if only one field matters.
+
+The first test-only build returned early without finishing instrumentation after a successful description check. We stopped that run and corrected result reporting before recording the 0.13 figures. These are synthetic checks; the owner's photo was not collected or tested.
+
 ## Pocket Agent 0.12
 
 **A successful image answer did not prove that the next message could use it.** The older host check passed a prepared answer straight to the text model. It bypassed the phone’s routing. We reproduced the failure on the S21, then ran the [same synthetic conversation](../app/test/PhotoChatTest.java) through the real editor and Send button with disposable preferences. The test staged the [receipt](../app/test/market.png) directly, without browsing files or using personal photos.

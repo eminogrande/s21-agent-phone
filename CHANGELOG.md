@@ -2,6 +2,14 @@
 
 The release number identifies the whole phone snapshot. Pocket Agent has its own version. Dates are local project dates; older work below was documented retrospectively.
 
+## s21-2026.12.14.2 — Pocket Agent 0.13: detailed descriptions for pictures sent alone
+
+- [Pocket Agent 0.13 for ARM64](https://github.com/eminogrande/s21-agent-phone/releases/download/s21-2026.12.14.2/Pocket-Agent-0.13-arm64.apk) asks LFM3-VL to describe the full scene and transcribe readable text when no caption is supplied. A typed question still takes precedence. The same default request accompanies the visible answer on later turns. No new model, permission, retention or background processing.
+- On one synthetic receipt, 0.12 omitted the shapes and small code. With 0.13 the description included both shapes, their colors, positions and the code. It took 30.808 s instead of 15.819 s. Three follow-ups recovered the code, color and total without another image. The model misidentified the white background as light gray. [Test and caveats](https://github.com/eminogrande/s21-agent-phone/blob/s21-2026.12.14.2/docs/phone-benchmark.md#pocket-agent-013).
+- The first test harness skipped reporting on the new success path. Stopped the test, fixed the harness and reran it. The app did not need rebuilding for that fix. The reviewed public and deployed Pi revisions matched; shared behavior and fixtures did not change. [Pi handoff](https://github.com/eminogrande/s21-agent-phone/blob/s21-2026.12.14.2/docs/pi-vision-handoff.md).
+- [Final handover for the next developer or agent](https://github.com/eminogrande/s21-agent-phone/blob/s21-2026.12.14.2/docs/handover.md) covers the installed build, reproducible tests, limitations and remaining work on [issue #11](https://github.com/eminogrande/s21-agent-phone/issues/11).
+- Ask for a short answer to override the default. For a full rollback rebuild 0.12 with the same signer and a higher version code, without wiping data. Real photos, dense text and the unlocked picker still need checking.
+
 ## s21-2026.12.14.1 — Pocket Agent 0.12: remember the photo answer
 
 - [Pocket Agent 0.12 for ARM64](https://github.com/eminogrande/s21-agent-phone/releases/download/s21-2026.12.14.1/Pocket-Agent-0.12-arm64.apk) can use a photo's caption and visible answer for the next three exchanges. It keeps the current question separate. A new attachment, `/new` or clearing chat stops the look-back. No new image copy, permission, model or background work. Reattach to check anything the original answer left out.
