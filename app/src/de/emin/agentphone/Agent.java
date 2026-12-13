@@ -26,7 +26,7 @@ final class Agent {
     }
 
     // Only a direct user command can invoke a tool. History and generated text are inert.
-    static String reply(Context app, String user, String answer, String input) {
+    static String reply(Context app, String user, String answer, String input, LocalModel.Preview preview) {
         String request = normalize(input);
         switch (request) {
             case "battery":
@@ -44,7 +44,7 @@ final class Agent {
                 return "I can chat offline, read the battery and open Brave, Signal, WhatsApp, " +
                         "App Store, F-Droid or Tarkh. Try “Open Brave”.";
             default:
-                return LocalModel.reply(LocalModel.weights(app.getFilesDir()), user, answer, input);
+                return LocalModel.reply(LocalModel.weights(app.getFilesDir()), user, answer, input, preview);
         }
     }
 }

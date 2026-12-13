@@ -3,7 +3,9 @@
 This is an ordinary, removable arm64 Android app. It does not require root, a Google account, or a change of operating system. Try it from the existing launcher first.
 
 - **Idle:** no foreground service, boot receiver, network permission or polling. Battery and help requests use Android directly. The app opens the model only for a chat turn, releases it after the response, and requests cancellation when the activity stops. Android may retain the process and cached file pages. Actual idle drain and temperature need phone measurements.
-- **Chat:** 30 messages stored in private app preferences, with backup disabled. At most the last completed exchange is included in the next prompt. Responses are limited to 96 tokens. Tap **Clear** twice to remove the local conversation. Restoring chat never resubmits a message.
+- **Chat:** 30 messages stored in private app preferences, with backup disabled. The latest exchange is included when it fits. **↵** sends; during generation **■** stops and keeps the partial answer. Switching away from the app also interrupts generation. No service keeps the phone busy in the background. Tap **Clear** twice to remove the local conversation. Restoring chat never resubmits a message.
+- **Long messages:** input no longer silently stops at 2,000 characters. The formatted UTF-8 prompt must fit 32,768 bytes and 7,168 input tokens, including instructions. Oversized requests get an explicit error. With up to 1,024 more tokens for the answer (formerly 96), the total context stays within 8,192 tokens. A visible limit notice suggests typing “continue”. Continuation uses the previous response as context, not a saved inference session.
+- **Formatting:** new text appears progressively. Completed assistant replies, including older ones, render simple headings, emphasis, bullets and code with native Android text styling. User text is literal. No HTML, remote images or clickable generated actions.
 - **Tools:** try “Show my battery” or “What can you do?”. Typing “Install F-Droid” opens the official website in a browser, not an automatic install. Only direct input can open it. Model output is text and cannot trigger actions.
 - **Open apps:** type “Open Brave”, “Open App Store”, “Open Signal”, “Open WhatsApp”, “Open F-Droid” or “Open Tarkh”. Android opens the installed app. Pocket Agent cannot see conversations, sign in, or send messages. Account setup happens inside each messenger.
 - **Home:** the Home button opens Android's Home app settings. Selecting Pocket Agent is optional. Keep the existing launcher installed and switch back in those same settings. This prototype does not include an app drawer.
@@ -18,7 +20,7 @@ export ANDROID_HOME="$HOME/Library/Android/sdk"
 ./app/build.sh
 ```
 
-The script verifies the pinned [llama.cpp snapshot](https://github.com/ggml-org/llama.cpp/tree/72a780e6a6b5e64aee96379f67765760003d7948), builds the Android library, and checks the signature and 16 KiB alignment of `build/agent.apk`. This is a locally debug-signed development build, not a release for distribution. No model is included.
+The script verifies the pinned [llama.cpp snapshot](https://github.com/ggml-org/llama.cpp/tree/72a780e6a6b5e64aee96379f67765760003d7948), builds the Android library, and checks the signature and 16 KiB alignment of `build/agent.apk`. This is a locally debug-signed development build, not a production signing channel. No model is included.
 
 ## Try it
 
@@ -39,7 +41,7 @@ For one-time USB provisioning, the installer can instead stage a copy as `/sdcar
 
 ## Local test without a phone
 
-After the Android build, this test uses the same JNI source with the host JDK. With the model argument it checks a real offline reply; omit the argument to test only missing/corrupt model handling and prompt framing.
+After the Android build, this test uses the same JNI source with the host JDK. With the model argument it checks real replies, a long paste, streamed prefixes and a forced cutoff notice. Without weights it tests command matching, missing/corrupt model handling and prompt framing.
 
 ```sh
 export PATH="$JAVA_HOME/bin:$ANDROID_HOME/cmake/3.22.1/bin:$PATH"

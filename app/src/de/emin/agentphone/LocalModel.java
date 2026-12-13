@@ -56,18 +56,37 @@ final class LocalModel {
         String prefix = "<|startoftext|>" + turn("system",
                 "You are a concise offline phone assistant. Reply in the user's language. " +
                 "You cannot perform actions. Never claim to have changed anything.");
-        if (!user.isEmpty() && !answer.isEmpty() && user.length() + answer.length() <= 1200) {
+        if (!user.isEmpty() && !answer.isEmpty()) {
             prefix += turn("user", user) + turn("assistant", "<think></think>" + answer);
         }
         return prefix + turn("user", input) + "<|im_start|>assistant\n<think></think>";
     }
 
-    static synchronized String reply(File file, String user, String answer, String input) {
+    interface Preview {
+        void update(byte[] snapshot);
+    }
+
+    static synchronized String reply(File file, String user, String answer, String input, Preview preview) {
         if (cancelled()) return null;
         if (file.length() != SIZE) return "Tap Add model and choose the LFM3 file to chat offline.";
         System.loadLibrary("agentchat");
-        byte[] result = generate(file.getAbsolutePath(),
-                prompt(user, answer, input).getBytes(StandardCharsets.UTF_8), 96);
+        // Never drop part of the current question to make room for history.
+        String previous = answer.replace("\n\n[Reply limit reached. Type “continue” for more.]", "");
+        byte[] result;
+        try {
+            result = generate(file.getAbsolutePath(),
+                    prompt(user, previous, input).getBytes(StandardCharsets.UTF_8), 1024, preview);
+        } catch (IllegalArgumentException tooLong) {
+            if (user.isEmpty() || previous.isEmpty()) throw tooLong;
+            if (input.trim().equalsIgnoreCase("continue")) {
+                // A full prior prompt may no longer fit together with its answer.
+                user = "Continue the previous answer where it ended.";
+            } else {
+                user = "";
+            }
+            result = generate(file.getAbsolutePath(),
+                    prompt(user, previous, input).getBytes(StandardCharsets.UTF_8), 1024, preview);
+        }
         return result == null ? null : new String(result, StandardCharsets.UTF_8);
     }
 
@@ -75,5 +94,5 @@ final class LocalModel {
         return Thread.currentThread().isInterrupted();
     }
 
-    private static native byte[] generate(String path, byte[] prompt, int limit);
+    static native byte[] generate(String path, byte[] prompt, int limit, Preview preview);
 }

@@ -2,6 +2,17 @@
 
 The release number identifies the whole phone snapshot. Pocket Agent has its own version. Dates are local project dates; older work below was documented retrospectively.
 
+## s21-2026.12.13.2 — Pocket Agent 0.4: longer chat, visible progress and cleaner controls
+
+- Updated the app in place. Removed the prototype Battery shortcut above the input; the typed battery command still works without inference. Changed the arrow to a smaller ↵ button with a 48 dp tap target. It becomes Stop during generation.
+- Removed the silent 2,000-character paste filter. The formatted prompt can use up to 7,168 tokens within 32 KiB; oversized requests get an error. A previous exchange that crowds out the current question is retried without that history.
+- Raised the reply budget from 96 to 1,024 tokens. The answer now appears progressively. The cap is explicit and suggests “continue”. Stopping or leaving the app preserves partial text. Earlier replies cannot be reconstructed beyond what was originally saved.
+- Added native rendering of basic Markdown for assistant replies, including existing history. Typed text and code remain literal. No generated links are activated. No new permission or background service.
+- Kept the exact LFM3 1.7B Uncensored model. No firmware or other permanent package changes. The host suite checked a long paste, cumulative previews, a forced limit notice and the previous chat tests.
+- On the S21, verified the 3,500-character composer, formatting and an intentionally capped stream beyond the old limit. A separate repetitive stress prompt streamed 1,938 characters but failed the counting check after 126 s. Long prompts can still be slow. Verified the installed APK and rechecked the model hash. Removed the temporary test package.
+
+[Current phone](https://github.com/eminogrande/s21-agent-phone/blob/s21-2026.12.13.2/README.md) · [Files and digests](https://github.com/eminogrande/s21-agent-phone/blob/s21-2026.12.13.2/SOURCES.md)
+
 ## s21-2026.12.13.1 — RestlessOS running, store repaired, Brave and offline chat
 
 - Verified Android 17 boot on the Galaxy S21 Exynos, build 2026110200, Hari v5.2 kernel and file-based encryption. No LineageOS system was installed.

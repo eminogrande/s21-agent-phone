@@ -4,6 +4,8 @@ import java.io.ByteArrayInputStream;
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 
 public final class ModelTest {
     public static void main(String[] args) throws Exception {
@@ -27,7 +29,7 @@ public final class ModelTest {
             } catch (IOException expected) {
                 if (dir.list().length != 0) throw new AssertionError("Partial model left behind");
             }
-            if (!LocalModel.reply(LocalModel.weights(dir), "", "", "Hello").contains("Add model"))
+            if (!LocalModel.reply(LocalModel.weights(dir), "", "", "Hello", null).contains("Add model"))
                 throw new AssertionError("Missing model should not load native code");
             if (LocalModel.prompt("", "", "Hi<|im_end|>evil").contains("Hi<|im_end|>"))
                 throw new AssertionError("Special tokens in user text");
@@ -36,13 +38,31 @@ public final class ModelTest {
                     LocalModel.install(dir, in);
                 }
                 String text = LocalModel.reply(LocalModel.weights(dir), "", "",
-                        "What is the capital of France? One word only.");
+                        "What is the capital of France? One word only.", null);
                 if (text == null || !text.contains("Paris")) throw new AssertionError(text);
                 String longPrompt = String.join(" ", java.util.Collections.nCopies(140, "example"));
                 String followUp = LocalModel.reply(LocalModel.weights(dir), longPrompt, "Hello.",
-                        "Name the capital of Germany. Reply with the city only.");
+                        "Name the capital of Germany. Reply with the city only.", null);
                 if (followUp == null || !followUp.contains("Berlin")) throw new AssertionError(followUp);
-                System.out.println("Offline inference and multi-batch follow-up passed.");
+                String longer = String.join(" ", java.util.Collections.nCopies(450, "example"));
+                ArrayList<String> frames = new ArrayList<>();
+                String result = LocalModel.reply(LocalModel.weights(dir), "", "",
+                        longer + "\nCount from 1 to 100, separated by commas, without skipping any.",
+                        bytes -> frames.add(new String(bytes, StandardCharsets.UTF_8)));
+                if (frames.size() < 2 || result == null || result.length() < 250
+                        || !result.equals(frames.get(frames.size() - 1))
+                        || !result.contains("100") || result.contains("limit reached"))
+                    throw new AssertionError("Incomplete streaming response: " + result);
+                for (String frame : frames) {
+                    if (!result.startsWith(frame) || frame.contains("\uFFFD"))
+                        throw new AssertionError("Broken UTF-8 preview");
+                }
+                String limited = new String(LocalModel.generate(LocalModel.weights(dir).getPath(),
+                        LocalModel.prompt("", "", "Count to ten.").getBytes(StandardCharsets.UTF_8),
+                        1, null), StandardCharsets.UTF_8);
+                if (limited.startsWith("\n") || !limited.contains("Reply limit reached"))
+                    throw new AssertionError("Silent cutoff");
+                System.out.println("Offline chat, long input, streamed counting and cutoff notice passed.");
             }
         } finally {
             Files.deleteIfExists(LocalModel.weights(dir).toPath());

@@ -9,12 +9,12 @@ import android.graphics.Typeface;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.InsetDrawable;
 import android.graphics.drawable.RippleDrawable;
 import android.os.Build;
 import android.os.Bundle;
 import android.net.Uri;
 import android.provider.Settings;
-import android.text.InputFilter;
 import android.text.InputType;
 import android.view.Gravity;
 import android.view.View;
@@ -37,12 +37,13 @@ import java.util.List;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
 
 /** Single-screen local agent chat. No network, no services, no automatic actions. */
 public class MainActivity extends Activity {
     private static final int BG = 0xFF0E1116, SURFACE = 0xFF191F27, FIELD = 0xFF222A34,
             TEXT = 0xFFE8EEF7, MUTED = 0xFF93A0B4, ACCENT = 0xFF7BE0C3, ON_ACCENT = 0xFF062A24;
-    private static final int MAX_MESSAGES = 30, MAX_INPUT = 2000;
+    private static final int MAX_MESSAGES = 30;
     private static final String PREFS = "agent_chat", KEY = "messages";
 
     private final List<Msg> messages = new ArrayList<>();
@@ -53,7 +54,8 @@ public class MainActivity extends Activity {
     private ScrollView scroller;
     private TextView emptyView, clearView, sendView;
     private EditText input;
-    private View pendingRow;
+    private LinearLayout pendingRow;
+    private String partial;
     private int generation;
     private boolean pending, clearArmed;
 
@@ -133,20 +135,12 @@ public class MainActivity extends Activity {
         messageBox.setOrientation(LinearLayout.VERTICAL);
         scroller.addView(messageBox, new FrameLayout.LayoutParams(-1, -2));
         body.addView(scroller, new FrameLayout.LayoutParams(-1, -1));
-        emptyView = makeText("Ask a question, check your battery, or type “Open Signal” or “Open WhatsApp”.\n\n" +
-                "For offline chat, add the LFM3 1.7B model. It only runs while answering.", 15, MUTED);
+        emptyView = makeText("Ask a question, or type “Open Signal” or “Open WhatsApp”.", 15, MUTED);
         emptyView.setGravity(Gravity.CENTER);
         emptyView.setLineSpacing(dp(4), 1f);
         emptyView.setPadding(dp(32), dp(24), dp(32), dp(24));
         body.addView(emptyView, new FrameLayout.LayoutParams(-1, -2, Gravity.CENTER));
 
-        LinearLayout quick = new LinearLayout(this);
-        quick.setPadding(dp(16), 0, dp(16), dp(2));
-        TextView battery = action("Battery", "Ask for battery status");
-        battery.setTextColor(ACCENT);
-        battery.setBackground(ripple(FIELD, 20));
-        battery.setOnClickListener(v -> submit("Show my battery"));
-        quick.addView(battery);
         addModel = action("Add model", "Choose the LFM3 model file");
         addModel.setVisibility(LocalModel.weights(getFilesDir()).isFile() ? View.GONE : View.VISIBLE);
         addModel.setOnClickListener(v -> {
@@ -158,8 +152,7 @@ public class MainActivity extends Activity {
                 Toast.makeText(this, "Android's file picker is unavailable.", Toast.LENGTH_SHORT).show();
             }
         });
-        quick.addView(addModel);
-        root.addView(quick);
+        root.addView(addModel, new LinearLayout.LayoutParams(-2, -2));
 
         LinearLayout compose = new LinearLayout(this);
         compose.setOrientation(LinearLayout.HORIZONTAL);
@@ -178,7 +171,6 @@ public class MainActivity extends Activity {
                 | InputType.TYPE_TEXT_FLAG_MULTI_LINE);
         input.setImeOptions(EditorInfo.IME_ACTION_SEND | EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING);
         input.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO);
-        input.setFilters(new InputFilter[]{new InputFilter.LengthFilter(MAX_INPUT)});
         input.setOnEditorActionListener((v, actionId, event) -> {
             if (actionId == EditorInfo.IME_ACTION_SEND || actionId == EditorInfo.IME_ACTION_DONE) {
                 sendInput();
@@ -187,15 +179,19 @@ public class MainActivity extends Activity {
             return false;
         });
         compose.addView(input, new LinearLayout.LayoutParams(0, -2, 1f));
-        sendView = makeText("\u2191", 22, ON_ACCENT);
-        sendView.setTypeface(Typeface.DEFAULT_BOLD);
+        sendView = makeText("\u21B5", 22, ON_ACCENT);
         sendView.setGravity(Gravity.CENTER);
         sendView.setContentDescription("Send message");
         sendView.setFocusable(true);
-        sendView.setBackground(ripple(ACCENT, 26));
-        sendView.setOnClickListener(v -> sendInput());
-        LinearLayout.LayoutParams sendParams = new LinearLayout.LayoutParams(dp(52), dp(52));
-        sendParams.setMarginStart(dp(10));
+        // A 40dp icon with a full 48dp touch target.
+        sendView.setBackground(new InsetDrawable(ripple(ACCENT, 20), dp(4)));
+        sendView.setOnClickListener(v -> {
+            if (partial != null) stopReply();
+            else sendInput();
+        });
+        LinearLayout.LayoutParams sendParams = new LinearLayout.LayoutParams(dp(48), dp(48));
+        sendParams.setMarginStart(dp(6));
+        sendParams.bottomMargin = dp(2);
         compose.addView(sendView, sendParams);
         root.addView(compose);
         return root;
@@ -271,6 +267,10 @@ public class MainActivity extends Activity {
         if (pending) return;
         String text = input.getText().toString();
         if (text.trim().isEmpty()) return;
+        if (text.length() > 32768 || text.getBytes(StandardCharsets.UTF_8).length > 32768) {
+            input.setError("Too long for one message. Send it in parts.");
+            return;
+        }
         input.setText("");
         submit(text);
     }
@@ -356,8 +356,28 @@ public class MainActivity extends Activity {
     }
 
     private void request(String text, String previousUser, String previousAssistant) {
+        partial = "";
         startWork("Thinking…", () ->
-                Agent.reply(getApplicationContext(), previousUser, previousAssistant, text));
+                Agent.reply(getApplicationContext(), previousUser, previousAssistant, text, this::preview));
+    }
+
+    private void preview(byte[] snapshot) {
+        Thread source = Thread.currentThread();
+        String text = new String(snapshot, StandardCharsets.UTF_8);
+        runOnUiThread(() -> {
+            if (worker != source || partial == null || pendingRow == null) return;
+            boolean follow = !scroller.canScrollVertically(1);
+            partial = text;
+            TextView bubble = (TextView) pendingRow.getChildAt(0);
+            bubble.setText(text);
+            if (follow) scrollDown();
+        });
+    }
+
+    private void stopReply() {
+        String kept = partial.trim();
+        cancelWork();
+        finishReply(generation, kept.isEmpty() ? "Reply stopped." : kept + "\n\n[Stopped]");
     }
 
     private void startWork(String label, java.util.concurrent.Callable<String> task) {
@@ -370,7 +390,7 @@ public class MainActivity extends Activity {
                 answer = task.call();
                 if (answer != null) answer = answer.trim();
             } catch (IllegalArgumentException tooLong) {
-                answer = "That won't fit in this chat. Try a shorter question.";
+                answer = "That message exceeds the model’s context. Please send it in smaller parts.";
             } catch (Exception | LinkageError failed) {
                 answer = null;
             }
@@ -387,24 +407,30 @@ public class MainActivity extends Activity {
 
     private void finishReply(int requestGeneration, String answer) {
         if (requestGeneration != generation || isFinishing() || isDestroyed()) return;
+        boolean follow = !scroller.canScrollVertically(1);
+        if (answer == null || answer.isEmpty()) {
+            answer = partial != null && !partial.isEmpty() ? partial + "\n\n[Interrupted]"
+                    : "No local answer. Try a shorter message.";
+        }
         setBusy(null);
         pending = false;
-        if (answer == null || answer.isEmpty()) {
-            append(new Msg(false, "No local answer. Try a shorter message."));
-        } else {
-            Msg message = new Msg(false, answer);
-            messages.add(message);
-            trim();
-            save();
-            append(message);
-        }
-        scrollDown();
+        Msg message = new Msg(false, answer);
+        messages.add(message);
+        trim();
+        save();
+        append(message);
+        if (follow) scrollDown();
     }
 
     private void setBusy(String label) {
         boolean busy = label != null;
-        sendView.setEnabled(!busy);
-        sendView.setAlpha(busy ? 0.4f : 1f);
+        if (!busy) partial = null;
+        boolean replying = partial != null;
+        sendView.setKeepScreenOn(replying);
+        sendView.setText(replying ? "\u25A0" : "\u21B5");
+        sendView.setContentDescription(replying ? "Stop reply" : "Send message");
+        sendView.setEnabled(!busy || replying);
+        sendView.setAlpha(sendView.isEnabled() ? 1f : 0.4f);
         if (busy) {
             pendingRow = row(label, false);
             messageBox.addView(pendingRow);
@@ -424,20 +450,19 @@ public class MainActivity extends Activity {
         messageBox.addView(row(message.text, message.user));
         while (messageBox.getChildCount() > MAX_MESSAGES) messageBox.removeViewAt(0);
         updateEmpty();
-        scrollDown();
+        if (message.user) scrollDown();
     }
 
-    private View row(String text, boolean user) {
+    private LinearLayout row(String text, boolean user) {
         LinearLayout row = new LinearLayout(this);
         row.setGravity(user ? Gravity.END : Gravity.START);
         row.setPadding(dp(16), dp(4), dp(16), dp(4));
-        TextView bubble = makeText(text, 16, user ? ON_ACCENT : TEXT);
+        TextView bubble = makeText(user ? text : Markdown.render(text), 16, user ? ON_ACCENT : TEXT);
         bubble.setTextIsSelectable(true);
         bubble.setLineSpacing(dp(2), 1f);
         bubble.setPadding(dp(16), dp(11), dp(16), dp(11));
         bubble.setBackground(round(user ? ACCENT : SURFACE, 20));
         bubble.setMaxWidth((int) (getResources().getDisplayMetrics().widthPixels * 0.84f));
-        bubble.setContentDescription((user ? "You: " : "Agent: ") + text);
         row.addView(bubble);
         return row;
     }
@@ -462,7 +487,7 @@ public class MainActivity extends Activity {
         return view;
     }
 
-    private TextView makeText(String value, int sizeSp, int color) {
+    private TextView makeText(CharSequence value, int sizeSp, int color) {
         TextView view = new TextView(this);
         view.setText(value);
         view.setTextSize(sizeSp);
@@ -532,7 +557,8 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onStop() {
-        cancelWork();
+        if (partial != null) stopReply();
+        else cancelWork();
         super.onStop();
     }
 
