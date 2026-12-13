@@ -1,6 +1,62 @@
 # S21 Agent Phone
 
-> **[Pocket Agent prototype](app/README.md)** · optional Android Home app, not firmware. Keep the working RestlessOS installation. The broader feature list below is a proposal.
+**[2026-12-13 · S21 snapshot 1](https://github.com/eminogrande/s21-agent-phone/releases/tag/s21-2026.12.13.1)** · [Change history](CHANGELOG.md) · [Download inventory and SHA-256](SOURCES.md) · [Full recovery timeline](docs/bring-up.md) · [App instructions](app/README.md)
+
+A Samsung Galaxy S21 5G now boots RestlessOS and runs a local chat assistant. **Keep the working installation.** This is not a flashable ROM or an official GrapheneOS or RestlessOS release. Installing Pocket Agent requires no reset, root, firmware changes or bootloader operations.
+
+## Current phone
+
+| Component | Observed on the S21 |
+|---|---|
+| Device | SM-G991B / o1s, Exynos 2100, Samsung base G991BXXSJHZC2. Android reports file-based encryption, USB access and charging. |
+| OS | RestlessOS ARM64 AB 17.0.0-202611021750 standard image. Android 17 (API 37), build `2026110200`, reported Android patch level 2026-10-05. |
+| Boot | `sys.boot_completed=1`; reason `reboot,factory_reset`; running kernel `5.4.242-Hari-v5.2-AOSP-GSI`. OrangeFox was used earlier. The last recovery write was the October 6 Lineage 23.2 o1s recovery, **not** the LineageOS system. |
+| Home | Launcher3 is still the default. Pocket Agent can be selected under **Home** and reversed there. No always-running AI service or boot receiver. |
+| Browser | Brave 1.101.63 ARM64 launched to its welcome screen. Android now routes HTTPS links to Brave. Vanadium WebView was present but no browser handled links before installation. |
+| Store | Restored the bundled GrapheneOS App Store 36 after 37 repeatedly crashed. See incident below. F-Droid 2.0.3 is also installed. |
+| Messaging | Signal 8.38.5 and WhatsApp 2.26.49.75 installed from their publishers. Launcher entries work; sign in or link accounts on the handset. The existing system Messaging update (19 over 16) was left untouched. |
+| Pocket Agent | 0.2 installed, then updated to **0.3**. Native Java and arm64 llama.cpp. No requested Android permissions. Locally debug-signed development APK; not a production signing channel. |
+| Offline model | LFM3 1.7B Uncensored AD-Q4_K_M verified and imported into Pocket Agent private storage. Loaded on demand, released after the answer. No Pi, Google account or cloud needed. |
+| Alternative | Tarkh 1.3.1 installed. Nanbeige 4.3 3B Boost and its DFlash2 companion copied and verified in **Downloads → Tarkh-S21**. Select them in Tarkh; generation there has not been tested. |
+
+## Try it
+
+Open Pocket Agent and ask **Show my battery**. Try **Open Brave**, **Open App Store**, **Open Signal**, **Open WhatsApp**, **Open F-Droid** or **Open Tarkh**. These are exact typed commands. Model output and chat history cannot launch apps. “Install F-Droid” opens its official website. No messages are sent by the assistant.
+
+For a new install, follow the [app instructions](app/README.md) and use the [model source](SOURCES.md#models). The APK does not contain weights. Keep Android’s existing launcher until the phone is tested. Turn off USB debugging after setup.
+
+### What was verified
+
+- Compared Android’s installed package versions and base APK hashes with the local files. See [the inventory](SOURCES.md) for links, build inputs, unused downloads and fingerprints.
+- A temporary same-signer instrumentation test in Pocket Agent on the S21 verified the 1,132,208,000-byte model, resolved all six launch intents, read the battery and got “Paris” for “What is the capital of France? One word only.” One measured local model call took **2.989 s**. This was not a UI timing or sustained benchmark. The test package was removed.
+- One cold launch took **147 ms** per Android. Proportional memory was **24,557 KiB** about two seconds later without inference. These are single samples, not a battery-life claim. The host test also covers invalid models, exact commands and a multi-batch follow-up.
+- Not yet verified: reboot into chat, sustained heat and battery use, calls, cameras, microphone, audio, Wi-Fi reliability, notifications, F-Droid refresh and message delivery. No account setup or private messages were part of the test.
+
+### Store crash and repair
+
+The updated store failed before showing its main screen. Reproduced a null-value exception in `PackageState` at startup. Versions 36 and 37 both matched the publisher’s APK hashes and signing certificate. Removed **only** the version 37 system-app update, requesting data retention. Preferences may still have reset. Bundled 36 cold-started and remained alive. **Skip 37 on this build** and retest a newer signed release. The precise null field is not proven. No global updates were disabled. This incident was separate from F-Droid and the missing browser.
+
+## Release practice
+
+Each iteration gets a new **s21-YYYY.MM.DD.N** section in [CHANGELOG.md](CHANGELOG.md), an updated README and a reviewed [source inventory](SOURCES.md). On a main-branch push, GitHub publishes those snapshots and hashes at that exact commit. When the app changes, attach the verified APK separately. Third-party packages stay at their publishers. No private partition images, raw logs, account data or keys belong in a release.
+
+## RestlessOS on the Galaxy S21 — first boot, 2026-12-13
+
+**Keep the working system.** We confirmed RestlessOS running on a Galaxy S21 5G (SM-G991B, Exynos 2100, `o1s`, bootloader build G991BXXSJHZC2). This is one observation, not a reproducible installation guide. RestlessOS is an unofficial GSI, not an official GrapheneOS port.
+
+- **Already installed:** [RestlessOS ARM64 AB 17.0.0-202611021750](https://github.com/cawilliamson/treble_restlessos/releases/tag/17.0.0-202611021750), standard image, not the EROFS variant. The retained archive matched the release digest. Earlier attempts mounted the system but returned to OrangeFox R12.0. OrangeFox reported failures mounting both `/data` and `/metadata`.
+- **What changed:** after backing up the existing images, we replaced only the recovery partition with the [o1s Lineage recovery dated October 6](https://github.com/Macktherealonereally/Exynos-LineageOS-Mack-ROM/releases/tag/lineage-23.2-20261006) and verified its readback. The owner performed a factory reset there. **No LineageOS system package was installed.** We did not replace the kernel, vendor image, or system in this attempt.
+- **Likely explanation, not a proven cause:** the reset may have recreated usable storage and encryption metadata. Both recovery configurations map `/data` to F2FS and use an encryption key directory under `/metadata`. The Lineage recovery configuration also marks `/data` as formattable; the earlier OrangeFox configuration did not. This alone does not establish what the reset did. Changing recovery, resetting and rebooting were not isolated experiments. The verified boot without a new boot image weakens the earlier boot-header rejection theory.
+- **Next evidence:** check a normal reboot and the remaining hardware. Never repeat a destructive reset to test this theory.
+
+### Contributing upstream
+
+Offer the [RestlessOS maintainers](https://github.com/cawilliamson/treble_restlessos) a short device compatibility report with the exact build, recovery, known failures and a tested/not-tested list. Start in their [support group](https://t.me/restlessos); file a bug only for an observed, reproducible problem. Do not post device identifiers, raw logs or backup images. No report has been submitted on the owner's behalf.
+
+## Original product proposal (not shipped features)
+
+<details>
+<summary>Design goals, examples and remaining work from issue #11</summary>
 
 Turn a Samsung Galaxy S21 into a personal agent phone.
 
@@ -169,19 +225,6 @@ Two existing projects already prove useful parts:
 
 Reuse working code and lessons. Do not bring their full architecture into this project unless it is actually needed.
 
-## RestlessOS on the Galaxy S21 — first boot, 2026-12-13
-
-**Keep the working system.** The owner saw RestlessOS start on a Galaxy S21 5G (SM-G991B, Exynos 2100, `o1s`, bootloader build G991BXXSJHZC2). This is one observation, not a reproducible installation guide. RestlessOS is an unofficial GSI, not an official GrapheneOS port.
-
-- **Already installed:** [RestlessOS ARM64 AB 17.0.0-202611021750](https://github.com/cawilliamson/treble_restlessos/releases/tag/17.0.0-202611021750), standard image, not the EROFS variant. The retained archive matched the release digest. Earlier attempts mounted the system but returned to OrangeFox R12.0. OrangeFox reported failures mounting both `/data` and `/metadata`.
-- **What changed:** after backing up the existing images, we replaced only the recovery partition with the [o1s Lineage recovery dated October 6](https://github.com/Macktherealonereally/Exynos-LineageOS-Mack-ROM/releases/tag/lineage-23.2-20261006) and verified its readback. The owner performed a factory reset there. **No LineageOS system package was installed.** We did not replace the kernel, vendor image, or system in this attempt.
-- **Likely explanation, not a proven cause:** the reset may have recreated usable storage and encryption metadata. Both recovery configurations map `/data` to F2FS and use an encryption key directory under `/metadata`. The Lineage recovery configuration also marks `/data` as formattable; the earlier OrangeFox configuration did not. This alone does not establish what the reset did. Changing recovery, resetting and rebooting were not isolated experiments. The reported boot without a new boot image weakens the earlier boot-header rejection theory.
-- **Next evidence:** confirm Android's running build and kernel, then test a normal reboot and Wi-Fi, charging, USB, touch, cameras, microphone and audio. Do not repeat a reset to test the theory. A factory reset is destructive.
-
-### Contributing upstream
-
-Offer the [RestlessOS maintainers](https://github.com/cawilliamson/treble_restlessos) a short device compatibility report with the exact build, recovery, known failures and a tested/not-tested list. Start in their [support group](https://t.me/restlessos); file a bug only for an observed, reproducible problem. Do not post device identifiers, raw logs or backup images. No report has been submitted on the owner's behalf.
-
 ## Build order
 
 ### 1. Preserve the existing base
@@ -230,9 +273,9 @@ The first meaningful demo is:
 
 If this works, the product exists. Everything else can follow from actual use.
 
-## Repository state
+</details>
 
-The [app](app/README.md) is the first slice. Its host inference test is not proof of S21 performance or a completed device trial. It does not yet implement remote messaging, voice, autonomous tools, or a system installer.
+Remote messaging, voice, autonomous tools and a system installer are not implemented.
 
 ## License
 

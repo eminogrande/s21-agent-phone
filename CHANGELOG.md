@@ -1,0 +1,29 @@
+# S21 change history
+
+The release number identifies the whole phone snapshot. Pocket Agent has its own version. Dates are local project dates; older work below was documented retrospectively.
+
+## s21-2026.12.13.1 — RestlessOS running, store repaired, Brave and offline chat
+
+- Verified Android 17 boot on the Galaxy S21 Exynos, build 2026110200, Hari v5.2 kernel and file-based encryption. No LineageOS system was installed.
+- Installed Signal 8.38.5, WhatsApp 2.26.49.75, F-Droid 2.0.3 and Tarkh 1.3.1. Account setup remains on the handset. Retained the existing system Messaging 19 update.
+- Reproduced a startup crash in App Store 37. Reverted only its update to the bundled, signed version 36 and verified launch. Store preferences may have reset. Skip 37 on this build pending a newer fix.
+- Installed Brave 1.101.63 ARM64 from Brave’s release. Verified the first-run screen, browser role and Android HTTPS link resolution. No Google services added.
+- Installed Pocket Agent 0.2, then updated to 0.3. Added direct Brave and App Store commands, and retry of interrupted model import when the app resumes. Launcher3 remains the default.
+- Verified the LFM3 1.7B model, battery command, six app intents and an on-device “Paris” response (one timed call: 2.989 seconds). Verified the Nanbeige model and DFlash2 files in Downloads; Tarkh activation is manual.
+- Added release automation, a recovery timeline and an inventory of third-party sources, earlier attempts, build inputs and hashes. The Pocket Agent APK is a development build without model weights, not a system image.
+
+[Phone state](https://github.com/eminogrande/s21-agent-phone/blob/s21-2026.12.13.1/README.md) · [Downloads and hashes](https://github.com/eminogrande/s21-agent-phone/blob/s21-2026.12.13.1/SOURCES.md) · [Recovery history](https://github.com/eminogrande/s21-agent-phone/blob/s21-2026.12.13.1/docs/bring-up.md)
+
+## Earlier iterations — not previously released
+
+### December 13 · Pocket Agent 0.2 and 0.1
+
+Added an opt-in Android Home app, local history, battery and help commands, on-demand llama.cpp, pinned model import and host tests. Added exact commands to open Signal, WhatsApp, F-Droid and Tarkh. Initial host builds did not prove phone performance.
+
+### December 13 · First boot
+
+Backed up the relevant partitions privately. Verified a recovery-only change to device-specific Lineage recovery. The owner performed a reset there and reported RestlessOS booting. The pre-existing system and kernel remained in place. This sequence does not isolate root cause.
+
+### December 11–12 · Initial bring-up
+
+Recorded native Apple Silicon Heimdall, OrangeFox, vbmeta, fastbootd, RestlessOS, storage formatting, HariKernel and the failed boot attempts. Preserved the recovery history and narrowed the plan to a reversible app rather than another operating system.

@@ -5,7 +5,7 @@ This is an ordinary, removable arm64 Android app. It does not require root, a Go
 - **Idle:** no foreground service, boot receiver, network permission or polling. Battery and help requests use Android directly. The app opens the model only for a chat turn, releases it after the response, and requests cancellation when the activity stops. Android may retain the process and cached file pages. Actual idle drain and temperature need phone measurements.
 - **Chat:** 30 messages stored in private app preferences, with backup disabled. At most the last completed exchange is included in the next prompt. Responses are limited to 96 tokens. Tap **Clear** twice to remove the local conversation. Restoring chat never resubmits a message.
 - **Tools:** try “Show my battery” or “What can you do?”. Typing “Install F-Droid” opens the official website in a browser, not an automatic install. Only direct input can open it. Model output is text and cannot trigger actions.
-- **Open apps:** type “Open Signal”, “Open WhatsApp”, “Open F-Droid” or “Open Tarkh”. Android opens the installed app. Pocket Agent cannot see conversations, sign in, or send messages. Account setup happens inside each messenger.
+- **Open apps:** type “Open Brave”, “Open App Store”, “Open Signal”, “Open WhatsApp”, “Open F-Droid” or “Open Tarkh”. Android opens the installed app. Pocket Agent cannot see conversations, sign in, or send messages. Account setup happens inside each messenger.
 - **Home:** the Home button opens Android's Home app settings. Selecting Pocket Agent is optional. Keep the existing launcher installed and switch back in those same settings. This prototype does not include an app drawer.
 
 ## Build
@@ -35,7 +35,7 @@ adb -s "$S21" push models/LFM3-1.7B-Uncensored-AD-Q4_K_M.gguf /sdcard/Download/
 
 Open Pocket Agent and tap **Add model**. Select the downloaded GGUF and keep the app visible while it verifies and copies the file. Keep at least 1.2 GB free after transfer. The original download is no longer needed once import succeeds. Disconnect the cable and test in airplane mode. Confirm a fresh offline answer, compare Battery with Settings, and check that closing and reopening the app preserves chat without repeating an action. Turn off USB debugging after testing.
 
-For one-time USB provisioning, the installer can instead stage a copy as `/sdcard/Android/data/de.emin.agentphone/files/lfm3-import.part` after installation and **before first launch**, if Android allows it. At startup with no model installed, the app verifies this one file with the same size and digest checks, copies it into private storage and discards the staging copy on success. No shared folders are scanned. If Android blocks staging, use **Add model** as above.
+For one-time USB provisioning, the installer can instead stage a copy as `/sdcard/Android/data/de.emin.agentphone/files/lfm3-import.part` after installation and **before first launch**, if Android allows it. When chat becomes visible with no model installed, the app verifies this one file with the same size and digest checks, copies it into private storage and discards the staging copy on success. No shared folders are scanned. Returning to chat retries an interrupted transfer from that staging file. If Android blocks staging, use **Add model** as above.
 
 ## Local test without a phone
 

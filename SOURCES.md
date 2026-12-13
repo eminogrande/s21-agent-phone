@@ -1,0 +1,63 @@
+# S21 sources and checksums · s21-2026.12.13.1
+
+This is an inventory of the phone project, not a set of instructions to flash all these files. **Only the installed applications section describes the current APK set managed or observed during this work.** It is not an inventory of private user apps or every Android system package.
+
+SHA-256 identifies the exact bytes used. A digest obtained locally is not independent proof of origin. Where possible we also verified publisher digests or signing keys. Some URLs are publisher landing pages or rolling downloads: a later version should have a different hash. Never downgrade an app just to match this snapshot. Do not mix up the standard RestlessOS image and the EROFS variant.
+
+The release provides a plain SHA256SUMS file using the names below. Some files have descriptive names to distinguish versions. Compare only the entries you intend to use. Third-party binaries, firmware, tools and models are subject to their own licenses. No third-party files are rehosted here.
+
+## Installed applications
+
+| File | Bytes | SHA-256 | Source and purpose |
+|---|---:|---|---|
+| `Pocket-Agent-0.3-arm64.apk` | 5223020 | `5b821923852ea456de768bc19f966e6efe7c9491b1281cbfc2400d696a71e668` | [Project APK](https://github.com/eminogrande/s21-agent-phone/releases/download/s21-2026.12.13.1/Pocket-Agent-0.3-arm64.apk) · de.emin.agentphone 0.3 (3), development build. |
+| `Bravearm64Universal.apk` | 215094011 | `6732b97211367987c5722584e45f6b96283754a4ce2055b0276abc914ccc333c` | [Brave 1.101.63](https://github.com/brave/brave-browser/releases/download/v1.101.63/Bravearm64Universal.apk) · com.brave.browser (430106304). Publisher asset digest matched. Browser role and welcome screen verified. |
+| `Signal.apk` | 118084319 | `6aba97e2bb592acc281024d48511c96dae66f528461181fe164999e3c0ae2c78` | [Signal 8.38.5](https://updates.signal.org/android/Signal-Android-website-prod-universal-release-8.38.5.apk) · org.thoughtcrime.securesms (179102). Website distribution; update manifest hash and [signer](https://signal.org/android/apk/) matched. |
+| `WhatsApp.apk` | 174638550 | `746867528554699d6f5ae39f3c7444d980ea1361c1ed6f050705bfd6f6114643` | [WhatsApp 2.26.49.75](https://www.whatsapp.com/download/android) · com.whatsapp (264907516). Direct publisher download; both signing keys match [WhatsApp’s published fingerprints](https://www.whatsapp.com/.well-known/assetlinks.json). Temporary CDN URLs deliberately omitted. |
+| `F-Droid.apk` | 12774751 | `dac55a0d17b1edf7e7286b48cfbd70c7c52fbb32a00af062c68830a437c47959` | [F-Droid 2.0.3](https://f-droid.org/packages/org.fdroid.fdroid/) · org.fdroid.fdroid (2000053). [APK](https://f-droid.org/F-Droid.apk) certificate and [detached signature](https://f-droid.org/F-Droid.apk.asc) verified against [published keys](https://f-droid.org/en/docs/Release_Channels_and_Signing_Keys/). |
+| `Tarkh-v1.3.1-arm64.apk` | 19680347 | `fd65f88d844be66c40058d2832f7a684685d4b739def8249d3b9fb88d60dd54b` | [Tarkh 1.3.1](https://github.com/RubenTorney/tarkh/releases/download/v1.3.1/Tarkh-v1.3.1-arm64.apk) · dev.quanta.quanta_app (2008). GitHub release digest matched. |
+| `AppStore-36.apk` | 2740009 | `0247e7ad3f244cf7d79a00b1bc5780cbf195da6484ad6545b4940223ddb24e52` | [Bundled App Store 36](https://github.com/GrapheneOS/AppStore/releases/download/36/AppStore-36.apk) · app.grapheneos.apps. Active after the rollback. Hash matches upstream. |
+| `Messaging-19.apk` | 21697004 | `c8d5d3e39ba58968b802a3b4df83bd81badc198a5ff61469a42a1c4b158989de` | [System Messaging 19](https://github.com/GrapheneOS/Messaging/releases/tag/19) · com.android.messaging (20000019). Existing update over 16, observed only. Hash from installed base APK; descriptive filename, not a hosted asset. |
+
+## Models
+
+| File | Bytes | SHA-256 | Source and purpose |
+|---|---:|---|---|
+| `LFM3-1.7B-Uncensored-AD-Q4_K_M.gguf` | 1132208000 | `b22df65673b54ed326f18f74826d76f3b65dadc237ffd6306cd52be04544827d` | [AtomicChat LFM3](https://huggingface.co/AtomicChat/LFM3-1.7B-Uncensored-GGUF/resolve/3ad712542eb9de349dbd28f2739b69c925cdec7d/LFM3-1.7B-Uncensored-AD-Q4_K_M.gguf) · checked against the local reference, imported by Pocket Agent. Filename and hash pinned. |
+| `Nanbeige4.3-3B-Tarkh-Boost-Mobile-GSQ-Q4_0.gguf` | 2641513056 | `8ca84e907b0a4dd36c57ce45603d5787605ce6f5056a1bb8460b4cb314928056` | [RTorney model](https://huggingface.co/RTorney/Nanbeige4.3-3B-Tarkh-Boost-GGUF/resolve/35cc5ec7cf679d7014575c82441e482899223a18/Nanbeige4.3-3B-Tarkh-Boost-Mobile-GSQ-Q4_0.gguf) · verified on device, for manual selection in Tarkh. |
+| `nanbeige43-dflash2-q4.pack` | 491309632 | `54b70e0750a69af0fc00dd5f53fd7a78d1dac6a9df62690945b500413a218af1` | [RTorney DFlash2 companion](https://huggingface.co/RTorney/Nanbeige4.3-3B-Tarkh-Boost-GGUF/resolve/35cc5ec7cf679d7014575c82441e482899223a18/nanbeige43-dflash2-q4.pack) · same revision; copied, not benchmarked. |
+
+## System and recovery
+
+| File | Bytes | SHA-256 | Source and purpose |
+|---|---:|---|---|
+| `RestlessOS-arm64-ab-17.0.0-202611021750.img.xz` | 942916716 | `321e4834585876c3f4e78a93f5ea2176046958cf0292aec3ffc09936f237e81a` | [RestlessOS system](https://github.com/cawilliamson/treble_restlessos/releases/download/17.0.0-202611021750/RestlessOS-arm64-ab-17.0.0-202611021750.img.xz) · standard ARM64 AB, not EROFS. Compressed archive verified against release metadata and SHA-512. |
+| `RestlessOS-arm64-ab-17.0.0-202611021750.sha512sum` | 714 | `c16ff5a325def2277d8e23dc1bbd9146f378b7040b6038738a529027ef87631c` | [RestlessOS checksum file](https://github.com/cawilliamson/treble_restlessos/releases/download/17.0.0-202611021750/RestlessOS-arm64-ab-17.0.0-202611021750.sha512sum) · includes multiple variants. |
+| `OrangeFox-R12.0-Unofficial-o1s.img` | 66723856 | `b49725fa1cfe209c8f69d31714fb68f1d804edbfc9221239b837afff3058ac24` | [OrangeFox o1s thread](https://xdaforums.com/t/recovery-unofficial-orangefox-12-1-for-galaxy-s21-5g-exynos-o1s.4801620/) · unofficial R12.0 filename, despite a later thread title. Earlier recovery, replaced. Local digest, not the partition readback. |
+| `vbmeta_disabled.img` | 4096 | `e9f0f23cf362fd9ed921ef7da04716e987370949cef7480d26afc60fd761bf5b` | [Same o1s distribution](https://xdaforums.com/t/recovery-unofficial-orangefox-12-1-for-galaxy-s21-5g-exynos-o1s.4801620/) · historical verification-disabled metadata image. Local hash, not a recommendation or evidence of current lock state. |
+| `HariKernel_v5.2_AOSP-GSI_o1s.zip` | 18108569 | `6ee6a6b746cef7ce387853442b4dc3da1d79bdc5ad6a23eef3d42bedbab2dd9d` | [HariKernel v5.2](https://github.com/haridhayal11/android_kernel_samsung_exynos2100/releases/download/v5.2/HariKernel_v5.2_AOSP-GSI_o1s.zip) · historical AOSP-GSI kernel archive. Live kernel string agrees with v5.2; hash is of the ZIP, not the boot partition. |
+| `recovery.tar` | 67112960 | `c0a0504b1c810389cf536374fac55bf47efbc5a0b3eec9f7bef2690d17e8ca44` | [October 6 o1s Lineage 23.2 recovery](https://github.com/Macktherealonereally/Exynos-LineageOS-Mack-ROM/releases/download/lineage-23.2-20261006/recovery.tar) · release archive, digest verified. |
+| `recovery.img` | 67108864 | `c1699a02b00b1843e05a87b6291f5af59f98dea918ae8990bd3e76bd1426568f` | Extracted from the preceding tar; last recovery write matched this digest on readback. No other image from that release was installed. |
+
+## Tools, previous builds and unused downloads
+
+| File | Bytes | SHA-256 | Source and purpose |
+|---|---:|---|---|
+| `heimdall-2.0.2-macos-arm64.tar.xz` | 50199040 | `c04645333f4f15c60665ac38aa2be316789a0f5ee0715370d784736a6cea2087` | [Heimdall for Apple Silicon](https://github.com/fathonix/heimdall-osx-arm64/releases/tag/heimdall-2.0.2) · native 2.0.2 worked. Archive matched the accompanying checksum file. |
+| `heimdall-arm64` | 162352 | `636997aca4845d1ff253bf30adc98b4f2bd7a9fafbdceda7e7647527d17843ef` | Native arm64 command-line binary extracted from the preceding archive. Both executable names here include architecture to avoid a name collision. |
+| `heimdall-x86_64` | 255200 | `c4ba379a5ea75d108eb89e3bdce1307bdbb592f8a83f25c91217d53b6f5dea65` | Retained Intel binary. Heimdall 2.2.2 under Rosetta failed to end sessions cleanly. |
+| `TWRP_AIO_Fix_v5_GSI_exynos2100.zip` | 8698 | `3001684ea40024911d1db6ef67e8e56618fc2581761a0f14d4a0c2e32432792c` | [Community reference](https://gist.github.com/drnightshadow/cb68f9400a982afbe8b43d785804c38e), not an authenticated original URL. Inspected only; not installed. |
+| `lineage-23.2-20261119-UNOFFICIAL-o1s-NG.zip` | 1293358764 | `3343ea503de5cafc7cca783887f675e9f70176edb89749b57a30843db7abe725` | [November 19 LineageOS alternative](https://github.com/Macktherealonereally/Exynos-LineageOS-Mack-ROM/releases/download/lineage-23.2-20261119/lineage-23.2-20261119-UNOFFICIAL-o1s-NG.zip) · complete Google-free system ZIP verified but **never sideloaded**. |
+| `llama.tar.gz` | 40280206 | `ae4c18b66e8aaadd435fdb9984ebd2e44527c90031422cb5d5f28d86103c568a` | [llama.cpp 72a780e6](https://codeload.github.com/ggml-org/llama.cpp/tar.gz/72a780e6a6b5e64aee96379f67765760003d7948) · source archive pinned in the build. CPU-only JNI. |
+| `Pocket-Agent-0.1.apk` | 5223020 | `48466bf7f6755ea50addb9dacd5344e4424d1f207e4b4b7d6f5fd441156c29e7` | First local build, tested on the host. Superseded before provisioning. |
+| `Pocket-Agent-0.2.apk` | 5223020 | `667b65791e621c1fd1d32495135594ce58e2ba68d52d9939eed53ff4ae9b6abd` | First launcher installed on this phone. Superseded by 0.3. |
+| `AppStore-37.apk` | 4091420 | `23dc49313d2ff508b0249f767a81ed48892e57b90ed1094a8d094fd41f6df3b7` | [App Store 37](https://github.com/GrapheneOS/AppStore/releases/tag/37) · observed installed, matched upstream, crashed on startup. Rolled back only this update. |
+| `Pocket-Agent-check.apk` | 12715 | `2d3a53fe00f78b56b24a1c3515576c91a658f2ce7181cfd3b9dff7d6531e69f9` | Temporary same-signer test package (de.emin.agentphone.test), used for the local model and intent checks and removed. Not a runtime dependency. |
+
+## Verification and environment
+
+- **Device:** Android 17 on o1s. See [the timeline](docs/bring-up.md) for what was written and when. RestlessOS upstream [release](https://github.com/cawilliamson/treble_restlessos/releases/tag/17.0.0-202611021750) identifies GrapheneOS 2026102100 as its base. This does not make the S21 an officially supported GrapheneOS device.
+- **Installed packages:** compared on-device package versions and SHA-256 of the base APKs. Signal, WhatsApp, Brave, F-Droid and Tarkh passed Android signature verification. The local Pocket Agent development signer’s certificate SHA-256 is `9a3881a02731eaf2b2b8bed39fd2676c0d95b110acaa71e23564baebbf81d1ed`. Rebuilding with another keystore gives a different signer.
+- **Store:** both store APKs matched their GitHub release hashes, with the same signer (`3384c31fce4a7c008a8f7b2652bc48cc4321f1d2c877b18e30a4ed619af12f6b`). The updated store crashed before the browser was installed; the system version opened after removing only its update.
+- **Build:** Apple Silicon Mac, [JDK 17](https://www.azul.com/downloads/), [Android SDK](https://developer.android.com/tools/releases/platform-tools) Platform 36, Build Tools 36.0.0, NDK 27.1.12297006, SDK CMake 3.22.1 and Platform Tools 36.0.2 (ADB and fastboot). [Build steps](app/README.md). libmtp 1.1.23 was temporarily extracted for a connection check, not installed on the phone.
+- **Exclusions:** partial downloads, transient build outputs, raw diagnostic logs, partition readbacks, backups, signing keys, device identifiers and account data are deliberately not release assets. The prior OrangeFox download is not interchangeable with an individual device’s recovery backup. No private partition images are needed to build the app.

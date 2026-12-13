@@ -84,7 +84,13 @@ public class MainActivity extends Activity {
         applyWindow();
         load();
         renderHistory();
-        if (!LocalModel.weights(getFilesDir()).isFile()) {
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        // A locked screen can interrupt the first import. Retry when chat is visible.
+        if (!pending && !LocalModel.weights(getFilesDir()).isFile()) {
             File dir = getExternalFilesDir(null);
             if (dir != null) {
                 File staged = new File(dir, "lfm3-import.part");

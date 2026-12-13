@@ -13,6 +13,9 @@ final class Agent {
         String request = normalize(input);
         if (request.startsWith("open ")) request = request.substring(5);
         switch (request) {
+            case "browser":
+            case "brave": return new String[]{"Brave", "com.brave.browser"};
+            case "app store": return new String[]{"App Store", "app.grapheneos.apps"};
             case "signal": return new String[]{"Signal", "org.thoughtcrime.securesms"};
             case "whatsapp": return new String[]{"WhatsApp", "com.whatsapp"};
             case "fdroid":
@@ -38,8 +41,8 @@ final class Agent {
                 return "Battery: " + level + "%" + (battery.isCharging() ? " · charging" : "");
             case "what can you do":
             case "help":
-                return "I can chat offline, read the battery and open Signal, WhatsApp, F-Droid " +
-                        "or Tarkh. Say Install F-Droid to reach its official website.";
+                return "I can chat offline, read the battery and open Brave, Signal, WhatsApp, " +
+                        "App Store, F-Droid or Tarkh. Try “Open Brave”.";
             default:
                 return LocalModel.reply(LocalModel.weights(app.getFilesDir()), user, answer, input);
         }

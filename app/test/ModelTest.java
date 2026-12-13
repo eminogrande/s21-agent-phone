@@ -9,6 +9,10 @@ public final class ModelTest {
     public static void main(String[] args) throws Exception {
         if (!"org.thoughtcrime.securesms".equals(Agent.launchTarget("Open Signal")[1])
                 || !"com.whatsapp".equals(Agent.launchTarget("WhatsApp!")[1])
+                || !"com.brave.browser".equals(Agent.launchTarget("Open Brave")[1])
+                || !"com.brave.browser".equals(Agent.launchTarget("browser")[1])
+                || !"app.grapheneos.apps".equals(Agent.launchTarget("Open App Store")[1])
+                || Agent.launchTarget("Open Brave and search for a phone") != null
                 || !"org.fdroid.fdroid".equals(Agent.launchTarget("open F-Droid")[1])
                 || !"dev.quanta.quanta_app".equals(Agent.launchTarget("Tarkh")[1])
                 || Agent.launchTarget("Open Signal and send a message") != null
