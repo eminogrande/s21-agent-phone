@@ -4,4 +4,5 @@
 <instrumentation android:name="de.emin.agentphone.ComposerTest" android:targetPackage="de.emin.agentphone"/>
 <instrumentation android:name="de.emin.agentphone.ParityTest" android:targetPackage="de.emin.agentphone"/>
 <instrumentation android:name="de.emin.agentphone.VisionTest" android:targetPackage="de.emin.agentphone"/>
+<instrumentation android:name="de.emin.agentphone.PhotoChatTest" android:targetPackage="de.emin.agentphone"/>
 </manifest>

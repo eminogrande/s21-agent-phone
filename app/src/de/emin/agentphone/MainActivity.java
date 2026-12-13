@@ -54,7 +54,8 @@ public class MainActivity extends Activity {
             TEXT = 0xFFE8EEF7, MUTED = 0xFF93A0B4, ACCENT = 0xFF7BE0C3, ON_ACCENT = 0xFF062A24;
     // A status bubble stays SURFACE at half opacity until real streamed text arrives.
     private static final int GLASS = (SURFACE & 0xFFFFFF) | 0x80000000;
-    private static final int MAX_MESSAGES = 30;
+    private static final int MAX_MESSAGES = 30, PHOTO_TURNS = 3;
+    private static final String NEW_CHAT = "New chat. Your saved notes and reminders stay.";
     private static final String PREFS = "agent_chat", KEY = "messages";
 
     private final List<Msg> messages = new ArrayList<>();
@@ -485,22 +486,32 @@ public class MainActivity extends Activity {
             return;
         }
         if (!chatOnly && (text.equalsIgnoreCase("/new") || text.equalsIgnoreCase("Start a new chat"))) {
-            finishReply(generation, "New chat. Your saved notes and reminders stay.");
+            finishReply(generation, NEW_CHAT);
             return;
         }
 
+        // A picture is a separate piece of evidence, not another copy of the latest turn.
+        // Only reuse visible chat text. A new attachment or reset ends the previous photo.
         String previousUser = "", previousAssistant = "";
-        for (int i = messages.size() - 2; i >= 0; i--) {
-            Msg older = messages.get(i);
-            if (!older.user) {
-                if (older.text.equals("New chat. Your saved notes and reminders stay.")) break;
-                previousAssistant = older.text;
-                if (i > 0 && messages.get(i - 1).user) previousUser = messages.get(i - 1).prompt();
+        String[] photo = null;
+        int last = messages.size() - 2;
+        for (int i = last; i > 0 && last - i < 2 * PHOTO_TURNS; i -= 2) {
+            Msg answer = messages.get(i), question = messages.get(i - 1);
+            if (answer.user || !question.user || NEW_CHAT.equals(answer.text)) break;
+            if (question.file != null && question.file.hasImage()) {
+                if (file == null) photo = new String[]{
+                        question.text.isEmpty() ? "Describe this image and read its text." : question.text,
+                        answer.text};
                 break;
             }
+            if (i == last) {
+                previousUser = question.prompt();
+                previousAssistant = answer.text;
+            }
+            if (file != null || question.file != null) break;
         }
         if (chatOnly) {
-            request(message.prompt(), previousUser, previousAssistant, true);
+            request(message.prompt(), previousUser, previousAssistant, photo, true);
             return;
         }
         String personal = Personal.reply(getApplicationContext(), text);
@@ -519,7 +530,7 @@ public class MainActivity extends Activity {
             openFDroidSite();
             return;
         }
-        request(text, previousUser, previousAssistant, false);
+        request(text, previousUser, previousAssistant, photo, false);
     }
 
     private void openApp(String label, String packageName) {
@@ -922,12 +933,12 @@ public class MainActivity extends Activity {
         });
     }
 
-    private void request(String text, String previousUser, String previousAssistant, boolean chatOnly) {
+    private void request(String text, String previousUser, String previousAssistant, String[] photo, boolean chatOnly) {
         partial = "";
         if (visionStats) beginModel(false);
         startWork("Thinking…", () -> chatOnly
-                ? Agent.chat(getApplicationContext(), previousUser, previousAssistant, text, this::preview)
-                : Agent.reply(getApplicationContext(), previousUser, previousAssistant, text, this::preview));
+                ? Agent.chat(getApplicationContext(), previousUser, previousAssistant, text, photo, this::preview)
+                : Agent.reply(getApplicationContext(), previousUser, previousAssistant, text, photo, this::preview));
     }
 
     private void preview(byte[] snapshot, int prompt, int generated, double rate) {
@@ -1195,7 +1206,8 @@ public class MainActivity extends Activity {
                 + "\n\n" + usage.getText() + "\n"
                 + String.format(Locale.US, "%,d prompt + %,d reply tokens\n", promptTokens, replyTokens)
                 + speed.getText() + " · generation only"
-                + "\n\nOnly the last exchange is reused when it fits. You don’t need to clear older messages to free context.";
+                + "\n\nChat uses the last exchange when it fits. A photo’s visible answer stays available for up to "
+                + PHOTO_TURNS + " turns. Reattach to check other details.";
         AlertDialog.Builder builder = new AlertDialog.Builder(this)
                 .setIcon(R.drawable.thinking_emoji)
                 .setTitle(ready ? "LFM3 1.7B Uncensored" : "No model installed")

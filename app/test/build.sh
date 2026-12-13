@@ -24,7 +24,7 @@ aapt2 link -I "$platform" --manifest app/AndroidManifest.xml --java "$tmp/gen" \
     -o "$tmp/base.apk" "$tmp/resources.zip"
 javac --release 8 -encoding UTF-8 -cp "$platform" -d "$tmp/target" \
     "$tmp/gen/de/emin/agentphone/R.java" app/src/de/emin/agentphone/*.java
-javac --release 8 -encoding UTF-8 -cp "$platform:$tmp/target" -d "$tmp/classes" app/test/{ComposerTest,PersonalTest,ParityTest,AttachmentTest,LongVoiceTest,VisionTest}.java
+javac --release 8 -encoding UTF-8 -cp "$platform:$tmp/target" -d "$tmp/classes" app/test/{ComposerTest,PersonalTest,ParityTest,AttachmentTest,LongVoiceTest,VisionTest,PhotoChatTest}.java
 jar cf "$tmp/tests.jar" -C "$tmp/classes" .
 d8 --min-api 29 --lib "$platform" --classpath "$tmp/target" --output "$tmp/dex" "$tmp/tests.jar"
 aapt2 link -I "$platform" --manifest app/test/AndroidManifest.xml -A "$tmp/assets" -o "$tmp/unsigned.apk"

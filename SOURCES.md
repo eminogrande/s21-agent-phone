@@ -1,6 +1,6 @@
-# S21 sources and checksums · s21-2026.12.13.11
+# S21 sources and checksums · s21-2026.12.14.1
 
-[Pi vision handoff](https://github.com/eminogrande/s21-agent-phone/blob/s21-2026.12.13.11/docs/pi-vision-handoff.md) · Documentation only. The [0.11 app release](https://github.com/eminogrande/s21-agent-phone/releases/tag/s21-2026.12.13.10), model files and checksums are unchanged. The receipt is a synthetic test image, not a user photo. No Pi vision package was installed.
+[Pi vision handoff](https://github.com/eminogrande/s21-agent-phone/blob/s21-2026.12.14.1/docs/pi-vision-handoff.md) · Pocket Agent 0.12 uses the existing private weights. The test receipt is synthetic. No Pi vision package was installed.
 
 This is an inventory of the phone project, not a set of instructions to flash all these files. **Only the installed applications section describes the current APK set managed or observed during this work.** It is not an inventory of private user apps or every Android system package.
 
@@ -12,7 +12,7 @@ The release provides a plain SHA256SUMS file using the names below. Some files h
 
 | File | Bytes | SHA-256 | Source and purpose |
 |---|---:|---|---|
-| `Pocket-Agent-0.11-arm64.apk` | 6595733 | `b6048f68c4e8583a8194ee25651024424044f5e1892cf2c3c7729f7fad603b80` | [Project APK](https://github.com/eminogrande/s21-agent-phone/releases/download/s21-2026.12.13.10/Pocket-Agent-0.11-arm64.apk) · de.emin.agentphone 0.11 (11), development build. |
+| `Pocket-Agent-0.12-arm64.apk` | 6595733 | `b729514fae0f1904de848c9a1b9eaf14c1da712962367624ad055663f45a5c5e` | [Project APK](https://github.com/eminogrande/s21-agent-phone/releases/download/s21-2026.12.14.1/Pocket-Agent-0.12-arm64.apk) · de.emin.agentphone 0.12 (12), development build. |
 | `Bravearm64Universal.apk` | 215094011 | `6732b97211367987c5722584e45f6b96283754a4ce2055b0276abc914ccc333c` | [Brave 1.101.63](https://github.com/brave/brave-browser/releases/download/v1.101.63/Bravearm64Universal.apk) · com.brave.browser (430106304). Publisher asset digest matched. Browser role and welcome screen verified. |
 | `Signal.apk` | 118084319 | `6aba97e2bb592acc281024d48511c96dae66f528461181fe164999e3c0ae2c78` | [Signal 8.38.5](https://updates.signal.org/android/Signal-Android-website-prod-universal-release-8.38.5.apk) · org.thoughtcrime.securesms (179102). Website distribution; update manifest hash and [signer](https://signal.org/android/apk/) matched. |
 | `WhatsApp.apk` | 174638550 | `746867528554699d6f5ae39f3c7444d980ea1361c1ed6f050705bfd6f6114643` | [WhatsApp 2.26.49.75](https://www.whatsapp.com/download/android) · com.whatsapp (264907516). Direct publisher download; both signing keys match [WhatsApp’s published fingerprints](https://www.whatsapp.com/.well-known/assetlinks.json). Temporary CDN URLs deliberately omitted. |
@@ -39,9 +39,9 @@ The release provides a plain SHA256SUMS file using the names below. Some files h
 
 | File | Bytes | SHA-256 | Source and purpose |
 |---|---:|---|---|
-| `WHATSAPP.md` | 139 | `dc4a926c5e182f7e8c89bf9ed2cd5e252373872490d4ff1077740b4db5e2fe93` | [Shared chat style](https://github.com/eminogrande/agent-emin-de/blob/e07b2f8c0021fb08aacfe15a989035a47e402cbf/emin/WHATSAPP.md) · upstream source, not shipped as a file. |
-| `agents.py` | 39484 | `a9b5ea47d521e786a8be52e1f71ce305fa8f337e4665491dc0f4e1648912ee0c` | [Chat boundaries, read as data only](https://github.com/eminogrande/agent-emin-de/blob/e07b2f8c0021fb08aacfe15a989035a47e402cbf/emin/agents.py) · upstream source, not shipped as a file. |
-| `phone_cases.json` | 3701 | `30844bfd012fecb4abab34ed2ccc727848306d33b05749339dd4feb6eaff1810` | [21 synthetic cases, test only](https://github.com/eminogrande/agent-emin-de/blob/e07b2f8c0021fb08aacfe15a989035a47e402cbf/scripts/phone_cases.json) · upstream source, not shipped as a file. |
+| `WHATSAPP.md` | 139 | `dc4a926c5e182f7e8c89bf9ed2cd5e252373872490d4ff1077740b4db5e2fe93` | [Shared chat style](https://github.com/eminogrande/agent-emin-de/blob/359b682baa95861bcb09e1120ec7e8262fdff3c0/emin/WHATSAPP.md) · upstream source, not shipped as a file. |
+| `agents.py` | 40642 | `217c6044afe14a7e28644ed392cb376f31754d5679663b2ea63dba908b2d0e88` | [Chat boundaries, read as data only](https://github.com/eminogrande/agent-emin-de/blob/359b682baa95861bcb09e1120ec7e8262fdff3c0/emin/agents.py) · upstream source, not shipped as a file. |
+| `phone_cases.json` | 3701 | `30844bfd012fecb4abab34ed2ccc727848306d33b05749339dd4feb6eaff1810` | [21 synthetic cases, test only](https://github.com/eminogrande/agent-emin-de/blob/359b682baa95861bcb09e1120ec7e8262fdff3c0/scripts/phone_cases.json) · upstream source, not shipped as a file. |
 
 ## System and recovery
 
@@ -85,6 +85,12 @@ The release provides a plain SHA256SUMS file using the names below. Some files h
 | `Pocket-Agent-0.8-arm64.apk` | 6538389 | `3e7597a36a8be332bf59776a4702eb1ecb440af0388ddf095155d0cffda7025b` | [Previous project APK](https://github.com/eminogrande/s21-agent-phone/releases/download/s21-2026.12.13.6/Pocket-Agent-0.8-arm64.apk) · de.emin.agentphone 0.8 (8), development build. |
 | `Pocket-Agent-0.9-arm64.apk` | 6571157 | `ae1eb444f60855688b9dca36b19ccb44e49c9d149e9b99f2be220cabcfbe4ac0` | [Previous project APK](https://github.com/eminogrande/s21-agent-phone/releases/download/s21-2026.12.13.7/Pocket-Agent-0.9-arm64.apk) · de.emin.agentphone 0.9 (9), development build. |
 | `Pocket-Agent-0.10-arm64.apk` | 6571157 | `6a2c4f5dbc30bdef188bfe68e7cada4c1946bb040ed0e18bef1469971058d52a` | [Previous project APK](https://github.com/eminogrande/s21-agent-phone/releases/download/s21-2026.12.13.8/Pocket-Agent-0.10-arm64.apk) · de.emin.agentphone 0.10 (10), development build. |
+| `Pocket-Agent-0.11-arm64.apk` | 6595733 | `b6048f68c4e8583a8194ee25651024424044f5e1892cf2c3c7729f7fad603b80` | [Previous project APK](https://github.com/eminogrande/s21-agent-phone/releases/download/s21-2026.12.13.10/Pocket-Agent-0.11-arm64.apk) · de.emin.agentphone 0.11 (11), development build. |
+| `Pocket-Agent-0.12-candidate.apk` | 6595733 | `363ffb17918a7621f52458c06d0f7d021dcb646eeacf1365e03edf7fb0b50c75` | First development build. Recovered the fields but echoed old formatting. Superseded in place, not distributed. |
+| `Pocket-Agent-photo-check.apk` | 721689 | `ea93a569321fe8323407e1f3bc211ccd9a845adb114a2c0438741bd7b5117afd` | Local [composer replay](app/test/PhotoChatTest.java) before adding third-turn and expiry checks. Temporary, not distributed. |
+| `Pocket-Agent-0.12-roles.apk` | 6595733 | `980bd424bd283e46166eec01b20f2bd5fcfd9d5bf499ade29429dea2433cb34b` | Second development build. Passed follow-ups but left the item names untranslated. Superseded in place. |
+| `Pocket-Agent-roles-check.apk` | 721689 | `fcacca8bf1ed3b43c3a3c4f3532892626c13736b46e615976f4c90c5d0657571` | Temporary second test build. Added the third turn and expiry, but not yet the English item-name check. |
+| `Pocket-Agent-check-0.12.apk` | 721689 | `46bbd7b90b4ca46970b60f05f2690273bda6e0bcbc121d95ca787ba3db8c4d75` | Final local [photo follow-ups](app/test/PhotoChatTest.java) and [translation checks](app/test/VisionTest.java). Temporary, not distributed. |
 | `Pocket-Agent-check-0.11.apk` | 717593 | `19c7b6b0d28688363a7a020df903ad2d2de7f05f238268698b84415778d64a08` | [Local instrumentation](app/test/VisionTest.java) · synthetic receipt, cancellation, mapping, composer and regression checks. Temporary, not distributed. |
 | `Pocket-Agent-memory-0.11.apk` | 717593 | `ef3d0f9e69e8d1550ac4798317f12137339a2dbf4919d3155a080162e16f2364` | [Second local test build](app/test/VisionTest.java) · adds process memory samples to the direct and handoff checks. Temporary, not distributed. |
 | `Pocket-Agent-0.10-candidate.apk` | 6571157 | `476437a6cbf04613e32a0a42ba593f2f33a75a42fc7c6979c7c7f01231ee3753` | Initial local 0.10 build before correcting external tool availability answers. Superseded; not a release asset. |

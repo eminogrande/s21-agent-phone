@@ -2,6 +2,13 @@
 
 The release number identifies the whole phone snapshot. Pocket Agent has its own version. Dates are local project dates; older work below was documented retrospectively.
 
+## s21-2026.12.14.1 — Pocket Agent 0.12: remember the photo answer
+
+- [Pocket Agent 0.12 for ARM64](https://github.com/eminogrande/s21-agent-phone/releases/download/s21-2026.12.14.1/Pocket-Agent-0.12-arm64.apk) can use a photo's caption and visible answer for the next three exchanges. It keeps the current question separate. A new attachment, `/new` or clearing chat stops the look-back. No new image copy, permission, model or background work. Reattach to check anything the original answer left out.
+- Reproduced the report on the installed 0.11 build. A question about the code hit attachment guidance instead of the model. The next question had already lost the picture answer. The earlier host check bypassed the first failure. See [the S21 replay](https://github.com/eminogrande/s21-agent-phone/blob/s21-2026.12.14.1/docs/phone-benchmark.md#pocket-agent-012) and [updated Pi handoff](https://github.com/eminogrande/s21-agent-phone/blob/s21-2026.12.14.1/docs/pi-vision-handoff.md).
+- The first candidate recovered facts but repeated the old output format. The second answered three follow-ups but left German item names in the English translation. Restored the original translation path and required both English names, not just the code and amount. The final S21 build passed all three follow-ups, the expiry check and the translation test. The Pi’s separate topic-switch replay still failed. No Pi runtime changes.
+- To revert, build the 0.11 sources with the same signer and a higher version code. No data reset or model reimport required. The synthetic test does not verify every photo, missing details or the unlocked document picker.
+
 ## s21-2026.12.13.11 — Offline vision handoff for the Pi developer and agent
 
 - [Start with the handoff](https://github.com/eminogrande/s21-agent-phone/blob/s21-2026.12.13.11/docs/pi-vision-handoff.md). It links the working S21 code, verified model pair, synthetic receipt, timings and pass criteria for an isolated Pi experiment. No Pi deployment or messaging change.

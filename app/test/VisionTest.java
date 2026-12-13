@@ -110,7 +110,7 @@ public final class VisionTest extends Instrumentation {
                     throw new AssertionError("Incomplete vision reply");
                 result.putString("synthetic", answer.substring(0, Math.min(240, answer.length())));
                 if (!answer.contains("K7M-4082") || !answer.replace(',', '.').contains("6.40")
-                        || (!handoff && !answer.contains("red")))
+                        || (handoff ? !answer.contains("Tea") || !answer.contains("Bread") : !answer.contains("red")))
                     throw new AssertionError("Incorrect synthetic receipt");
             }
             result.putBoolean("passed", true);

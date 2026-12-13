@@ -104,7 +104,20 @@ final class LocalModel {
 
     // Text-only subset of the embedded LFM3 template, with thinking disabled.
     static String prompt(String user, String answer, String input) {
-        String prefix = "<|startoftext|>" + turn("system", SharedRules.CHAT);
+        return prompt(user, answer, input, null);
+    }
+
+    static String prompt(String user, String answer, String input, String[] photo) {
+        String rules = SharedRules.CHAT;
+        if (photo != null) {
+            // The shared caption-only rule is for requests with no image reader.
+            rules = rules.replace("For photos you only get the caption. No vision or live data.",
+                    "Use the offline image report for photo questions. You have its text, not pixels. "
+                    + "If a detail is missing, ask to reattach. No live data.");
+        }
+        String prefix = "<|startoftext|>" + turn("system", rules);
+        // Preserve roles and order. A past caption is not part of the current request.
+        if (photo != null) prefix += turn("user", photo[0]) + turn("assistant", "<think></think>" + photo[1]);
         if (!user.isEmpty() && !answer.isEmpty()) {
             prefix += turn("user", user) + turn("assistant", "<think></think>" + answer);
         }
@@ -128,7 +141,11 @@ final class LocalModel {
 
     private static native int countChat(String path, byte[][] rows);
 
-    static synchronized String reply(File file, String user, String answer, String input, Preview preview) {
+    static String reply(File file, String user, String answer, String input, Preview preview) {
+        return reply(file, user, answer, input, null, preview);
+    }
+
+    static synchronized String reply(File file, String user, String answer, String input, String[] photo, Preview preview) {
         if (cancelled()) return null;
         if (file.length() != SIZE) return "Tap Add model and choose the LFM3 file to chat offline.";
         System.loadLibrary("agentchat");
@@ -137,17 +154,17 @@ final class LocalModel {
         byte[] result;
         try {
             result = generate(file.getAbsolutePath(),
-                    prompt(user, previous, input).getBytes(StandardCharsets.UTF_8), 1024, preview);
+                    prompt(user, previous, input, photo).getBytes(StandardCharsets.UTF_8), 1024, preview);
         } catch (IllegalArgumentException tooLong) {
             if (user.isEmpty() || previous.isEmpty()) throw tooLong;
-            if (input.trim().equalsIgnoreCase("continue")) {
+            if (photo == null && input.trim().equalsIgnoreCase("continue")) {
                 // A full prior prompt may no longer fit together with its answer.
                 user = "Continue the previous answer where it ended.";
             } else {
                 user = "";
             }
             result = generate(file.getAbsolutePath(),
-                    prompt(user, previous, input).getBytes(StandardCharsets.UTF_8), 1024, preview);
+                    prompt(user, previous, input, photo).getBytes(StandardCharsets.UTF_8), 1024, preview);
         }
         return result == null ? null : new String(result, StandardCharsets.UTF_8);
     }

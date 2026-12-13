@@ -2,6 +2,26 @@
 
 **Keep LFM3 1.7B for text and evaluate LFM3-VL only when an image is attached.** The current model was the only one to pass all eight checks. The fastest model was not the most reliable. These are S21 measurements, not Pi estimates or tests of the Tarkh app. The original benchmark used Pocket Agent 0.10 as the reference. This experiment gave a separate program imaginary tools; nothing in the program can set a timer, search notes, send a message or open an app.
 
+## Pocket Agent 0.12
+
+**A successful image answer did not prove that the next message could use it.** The older host check passed a prepared answer straight to the text model. It bypassed the phone’s routing. We reproduced the failure on the S21, then ran the [same synthetic conversation](../app/test/PhotoChatTest.java) through the real editor and Send button with disposable preferences. The test staged the [receipt](../app/test/market.png) directly, without browsing files or using personal photos.
+
+| Turn | Installed 0.11 | Final 0.12 | 0.12 time |
+|---|---|---|---:|
+| Send receipt with the [direct reading request](../app/test/VisionTest.java) | Correct | `6,40 EUR; K7M-4082; red` | 14.539 s |
+| What does the code in the picture say? | Asked for an attachment | `K7M-4082` | 9.370 s |
+| What color was the circle in the photo? | Asked for an attachment | `red` | 10.495 s |
+| Wie hoch war der Gesamtbetrag? | Not run | `6,40 EUR` | 10.507 s |
+| Repeat the code question after three turns | Not run | Attachment guidance, no code | 0.114 s |
+
+One conversation per build. Timings span composer submission to the saved response, including polling, not just inference. The old first follow-up hit a fixed capability response before inference. The next had lost the photo exchange. The text prompt also said it had only a caption. An initial fix supplied the facts but repeated the original output format. The final fix preserves the earlier user and assistant roles and keeps the current question separate.
+
+This tests recall of **visible facts**, not re-reading pixels. An expired photo turn is not injected again, but any fact repeated in the most recent exchange can still be present as ordinary chat text. Reattach for a visual detail that was never reported.
+
+**Keep translation separate from history.** An intermediate 0.12 build treated a fresh extraction as an earlier conversation. The answer preserved the amount and code but still listed “Tee” and “Brot” after 68.653 s. The original numeric check missed this. The [revised test](../app/test/VisionTest.java) requires “Tea” and “Bread” too. Initial translations again receive the quoted observations in the current request; only later follow-ups replay the saved caption and visible answer. The final S21 rerun returned Tea, Bread, €6.40 and K7M-4082 in 43.724 s (vision returned by 21.318 s; first text preview 34.278 s).
+
+A separate host probe supplied a synthetic description in the no-caption format. The text model recalled the color and number, but speculated about a dog that the description did not mention. The photo follow-up is text recall, not evidence of unseen details.
+
 ## Pocket Agent 0.11
 
 [Reproduction checklist for the Pi developer and agent](pi-vision-handoff.md) · [What the next text turn can use](../app/README.md#offline-vision)

@@ -106,7 +106,7 @@ final class Agent {
     }
 
     // Only a direct user command can invoke a tool. History and generated text are inert.
-    static String reply(Context app, String user, String answer, String input, LocalModel.Preview preview) {
+    static String reply(Context app, String user, String answer, String input, String[] photo, LocalModel.Preview preview) {
         String request = normalize(input);
         switch (request) {
             case "battery":
@@ -126,11 +126,15 @@ final class Agent {
                         "Tap + for text, PDF text, offline audio or image questions. Type “Remember this: tea”, " +
                         "“Recall: tea” or “/remind 10 Check the oven”. Voice drafts are chat only.";
             default:
-                return chat(app, user, answer, input, preview);
+                return chat(app, user, answer, input, photo, preview);
         }
     }
 
     static String chat(Context app, String user, String answer, String input, LocalModel.Preview preview) {
+        return chat(app, user, answer, input, null, preview);
+    }
+
+    static String chat(Context app, String user, String answer, String input, String[] photo, LocalModel.Preview preview) {
         String question = normalize(input).replaceAll("\\s+", " ");
         // Answer capability questions locally. A URL in chat is not a connected service.
         if (question.matches("(?:(?:do you have|can you list) (?:a list of )?(?:your )?tools,? and )?"
@@ -145,14 +149,14 @@ final class Agent {
             return "I can’t connect or install external tools here. Don’t share private details.";
         // Only intercept direct capability checks, not discussions of photography.
         boolean image = question.matches(".*\\b(?:images?|photos?|pictures?|screenshots?)\\b.*");
-        if (image && (question.matches("(?:hey,? )?can you (?:actually )?(?:see|read|view|understand|process(?: and understand)?|analy[sz]e) (?:the |this |my |a )?(?:images?|photos?|pictures?|screenshots?)(?: i (?:just )?sen[dt] you(?: on [a-z]+)?)?")
+        if (photo == null && image && (question.matches("(?:hey,? )?can you (?:actually )?(?:see|read|view|understand|process(?: and understand)?|analy[sz]e) (?:the |this |my |a )?(?:images?|photos?|pictures?|screenshots?)(?: i (?:just )?sen[dt] you(?: on [a-z]+)?)?")
                 || question.endsWith("can you see it")
                 || question.matches("what (?:does|do|can) .{1,100} (?:in|on) (?:this|the|my) \\w+(?: say)?"))) {
             return LocalModel.visionReady(app.getFilesDir())
                     ? "Yes. Attach a local image with + and send it here. I can’t see other apps or earlier photos."
                     : "Attach an image with + and add both offline vision files to read it.";
         }
-        if (question.matches("kannst du (?:eigentlich )?(?:das |mein |meine |die )?(?:bild(?:er)?|fotos?|screenshots?) (?:hier )?(?:sehen|anschauen|erkennen|lesen|analysieren)(?:, die ich dir hier schicke)?")) {
+        if (photo == null && question.matches("kannst du (?:eigentlich )?(?:das |mein |meine |die )?(?:bild(?:er)?|fotos?|screenshots?) (?:hier )?(?:sehen|anschauen|erkennen|lesen|analysieren)(?:, die ich dir hier schicke)?")) {
             return LocalModel.visionReady(app.getFilesDir())
                     ? "Ja. Hänge mit + ein Bild an und sende es hier. Andere Apps oder frühere Bilder sehe ich nicht."
                     : "Hänge mit + ein Bild an und füge beide Bildmodelle hinzu.";
@@ -160,6 +164,6 @@ final class Agent {
         if (question.matches("(?:check|open|show|read) (?:the |my )?.{0,80}private repo(?:sitory)?(?:[. ].*)?")) {
             return "I can’t access private repositories. Paste the text here and I can review it.";
         }
-        return LocalModel.reply(LocalModel.weights(app.getFilesDir()), user, answer, input, preview);
+        return LocalModel.reply(LocalModel.weights(app.getFilesDir()), user, answer, input, photo, preview);
     }
 }
