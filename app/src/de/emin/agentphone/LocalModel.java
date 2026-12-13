@@ -8,7 +8,7 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 
-/** One pinned, private LFM3 model. No daemon or network client. */
+/** Pinned private weights. All inference and vocabulary scans share one lock. */
 final class LocalModel {
     private static final String SHA256 = "b22df65673b54ed326f18f74826d76f3b65dadc237ffd6306cd52be04544827d";
     private static final long SIZE = 1_132_208_000L;
@@ -19,6 +19,32 @@ final class LocalModel {
 
     static final String AUDIO = "9a773289bd321ed879cd3a76545f6aca506e403851a45fb315420aee45625be2";
     static final String PROJECTOR = "1a3a895160aad17c1f52117a6ee4cea8e68988651ea5a33c5b990539e8eae81d";
+
+    static final String VISION = "621c455376cb96a20891697deb9975c6fb47dd5ea98ed3ad1f3b7e8f24f0b1e6";
+    static final String VISION_PROJECTOR = "c5c5b58d544a18da919172d2d0368090ea1a4a351b6feb7f8a326a264a5918ab";
+    static final int VISION_CONTEXT = 4096;
+
+    static File visionFile(File dir, String hash) {
+        return new File(dir, "vision-" + hash + ".gguf");
+    }
+
+    static boolean visionReady(File dir) {
+        return visionFile(dir, VISION).length() == 1_049_615_648L
+                && visionFile(dir, VISION_PROJECTOR).length() == 203_031_872L;
+    }
+
+    // Optional USB staging. Never remove a file picked via the document provider.
+    static void importVision(File dir, File stage) throws IOException {
+        for (String hash : new String[]{VISION, VISION_PROJECTOR}) {
+            File source = new File(stage, hash.equals(VISION)
+                    ? "vision-import.part" : "vision-projector-import.part");
+            if (!source.isFile() || visionFile(dir, hash).isFile()) continue;
+            try (InputStream in = new java.io.FileInputStream(source)) {
+                install(dir, in, hash);
+            }
+            source.delete();
+        }
+    }
 
     static File audioFile(File dir, String hash) {
         return new File(dir, "voice-" + hash + ".gguf");
@@ -38,8 +64,11 @@ final class LocalModel {
         if (SHA256.equals(hash)) size = SIZE;
         else if (AUDIO.equals(hash)) size = 1_099_626_016L;
         else if (PROJECTOR.equals(hash)) size = 172_418_048L;
+        else if (VISION.equals(hash)) size = 1_049_615_648L;
+        else if (VISION_PROJECTOR.equals(hash)) size = 203_031_872L;
         else throw new IOException("Unknown model");
-        File dest = SHA256.equals(hash) ? weights(dir) : audioFile(dir, hash);
+        File dest = SHA256.equals(hash) ? weights(dir) :
+                VISION.equals(hash) || VISION_PROJECTOR.equals(hash) ? visionFile(dir, hash) : audioFile(dir, hash);
         MessageDigest sha;
         try {
             sha = MessageDigest.getInstance("SHA-256");
@@ -88,7 +117,7 @@ final class LocalModel {
         void update(byte[] snapshot, int promptTokens, int generatedTokens, double tokensPerSecond);
     }
 
-    static int chatTokens(File file, String[] messages) {
+    static synchronized int chatTokens(File file, String[] messages) {
         if (messages.length == 0) return 0;
         if (file.length() != SIZE) return -1;
         System.loadLibrary("agentchat");
@@ -143,6 +172,27 @@ final class LocalModel {
         String text = new String(result, StandardCharsets.UTF_8).trim();
         return text.isEmpty() || text.length() > 3500 ? null : text;
     }
+
+    static String imagePrompt(String question) {
+        // Only this wrapper contributes a media marker or turn delimiters.
+        return "<|startoftext|>" + turn("user", "<__media__>\n"
+                + question.replace("<__media__>", "< __media__>").replace('\0', ' '))
+                + "<|im_start|>assistant\n<think></think>";
+    }
+
+    static synchronized String vision(File dir, int[] pixels, int width, int height,
+                                      String question, Preview preview) {
+        if (cancelled() || pixels == null || !visionReady(dir)) return null;
+        System.loadLibrary("agentchat");
+        byte[] result = see(visionFile(dir, VISION).getPath(), visionFile(dir, VISION_PROJECTOR).getPath(),
+                pixels, width, height, imagePrompt(question).getBytes(StandardCharsets.UTF_8), preview);
+        if (result == null || cancelled()) return null;
+        String text = new String(result, StandardCharsets.UTF_8).trim();
+        return text.isEmpty() ? null : text;
+    }
+
+    private static native byte[] see(String model, String projector, int[] pixels, int width, int height,
+                                     byte[] prompt, Preview preview);
 
     private static native byte[] transcribe(String model, String projector, short[] pcm, Preview preview);
 

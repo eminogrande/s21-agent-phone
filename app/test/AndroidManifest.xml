@@ -3,4 +3,5 @@
 <application android:label="Pocket Agent UI test" android:allowBackup="false" />
 <instrumentation android:name="de.emin.agentphone.ComposerTest" android:targetPackage="de.emin.agentphone"/>
 <instrumentation android:name="de.emin.agentphone.ParityTest" android:targetPackage="de.emin.agentphone"/>
+<instrumentation android:name="de.emin.agentphone.VisionTest" android:targetPackage="de.emin.agentphone"/>
 </manifest>

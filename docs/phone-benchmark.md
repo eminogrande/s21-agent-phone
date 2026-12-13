@@ -1,6 +1,24 @@
 # Which model should propose phone actions?
 
-**Keep LFM3 1.7B for text and evaluate LFM3-VL only when an image is attached.** The current model was the only one to pass all eight checks. The fastest model was not the most reliable. These are S21 measurements, not Pi estimates or tests of the Tarkh app. Pocket Agent 0.10 still uses LFM3 1.7B. This experiment gave a separate program imaginary tools; nothing in the program can set a timer, search notes, send a message or open an app.
+**Keep LFM3 1.7B for text and evaluate LFM3-VL only when an image is attached.** The current model was the only one to pass all eight checks. The fastest model was not the most reliable. These are S21 measurements, not Pi estimates or tests of the Tarkh app. The original benchmark used Pocket Agent 0.10 as the reference. This experiment gave a separate program imaginary tools; nothing in the program can set a timer, search notes, send a message or open an app.
+
+## Pocket Agent 0.11
+
+Unlike the standalone tests below, these timed the app’s [image route](../app/src/de/emin/agentphone/Agent.java) in [Android instrumentation](../app/test/VisionTest.java). The stopwatch starts after the synthetic PNG is decoded and both files have been installed. It includes model opening, prompt processing, generation, release and test probes, but not tapping through Documents or painting the answer. Individual runs on the same S21, not latency guarantees.
+
+- **Direct:** the 640 × 384 receipt produced `6,40 EUR; K7M-4082; red`. First preview at 13.808 s; finished in 14.938 s with 13 previews. No text model needed.
+- **Handoff:** “Translate this receipt into English. Include the exact code and total.” The vision call had returned and released its mappings by 21.036 s. First text preview at 33.884 s; finished at 42.700 s with 49 previews. The answer included Tea, Bread, €6.40 and K7M-4082. The 12.848 s before the first text token includes text loading **and** prompt processing, not just model switching.
+- The test checked the process's own file mappings before inference, during visible generation, at the handoff and after return. There were no vision weights or projector mappings at handoff, no overlap with the text model at the sampled points, and no weight mappings after completion. This is not a measurement of system cache reclamation. The production inference methods share a lock.
+- Separate runs interrupted the first direct preview and cancelled at handoff. Neither returned a completed answer; the latter emitted no text previews. The status and meter transition was tested separately in the composer. No personal photos, dispatch or UI-driven document selection.
+
+A second test build repeated each request in a fresh instrumented process, with no forced cache eviction. The direct answer took **14.498 s** and translation **43.966 s**; both preserved the amount and code. The latter had handed off by 21.937 s and first displayed text at 34.379 s. These times do not isolate unmapping or compare strictly cold and warm caches.
+
+| Repeat | Before | After vision, before text | First visible preview | After return | Peak RSS |
+|---|---:|---:|---:|---:|---:|
+| Direct | 18 | — | 2,210 | 72 | 2,262 |
+| Translation | 14 | 68 | 1,233 | 63 | 2,205 |
+
+Values in MiB, rounded. The first four columns sample proportional set size (Android `Debug.getPss()`), including test overhead. The last column is the process resident high-water mark (`VmHWM`), not a separate amount to add. Memory fell sharply at handoff but did not return to the initial sample. The app can release its model mappings without flushing Android’s cache. Thermal status stayed at 0 during the repeats; this is not a sustained-use or battery-drain test.
 
 ## S21 results
 
@@ -28,7 +46,7 @@ The [same 640 × 384 test image](../app/test/market.png) shows a German receipt 
 | LFM3-VL 2B + Q8 projector | `6,40 EUR; K7M-4082; red` | 11.8 s | 12.7 s | 0.8 s | 2,201 |
 | Qwen3.5 4B + F16 projector | `6,40 EUR; K7M-4082; red` | 28.9 s | 32.0 s | 3.8 s | 4,002 |
 
-This is a smoke test, not an OCR ranking. It says nothing about handwriting, real-world blur, long PDFs or receipt layouts. No vision model is wired into Pocket Agent. Its image cards remain previews, and PDF text extraction is not OCR.
+This is a smoke test, not an OCR ranking. It says nothing about handwriting, real-world blur, long PDFs or receipt layouts. Vision was not wired into Pocket Agent until 0.11. PDF text extraction is still not OCR.
 
 ## Why not just use published scores?
 

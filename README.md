@@ -1,6 +1,6 @@
 # S21 Agent Phone
 
-**[2026-12-13 · S21 snapshot 9](https://github.com/eminogrande/s21-agent-phone/releases/tag/s21-2026.12.13.9)** · [Change history](CHANGELOG.md) · [Download inventory and SHA-256](SOURCES.md) · [Full recovery timeline](docs/bring-up.md) · [App instructions](app/README.md)
+**[2026-12-13 · S21 snapshot 10](https://github.com/eminogrande/s21-agent-phone/releases/tag/s21-2026.12.13.10)** · [Change history](CHANGELOG.md) · [Download inventory and SHA-256](SOURCES.md) · [Full recovery timeline](docs/bring-up.md) · [App instructions](app/README.md)
 
 A Samsung Galaxy S21 5G now boots RestlessOS and runs a local chat assistant. **Keep the working installation.** This is not a flashable ROM or an official GrapheneOS or RestlessOS release. Installing Pocket Agent requires no reset, root, firmware changes or bootloader operations.
 
@@ -17,20 +17,20 @@ A Samsung Galaxy S21 5G now boots RestlessOS and runs a local chat assistant. **
 | Browser | Brave 1.101.63 ARM64 launched to its welcome screen. Android now routes HTTPS links to Brave. Vanadium WebView was present but no browser handled links before installation. |
 | Store | App Store 37 is installed again; its earlier startup crash has not been retested. See below. F-Droid 2.0.3 is also installed. |
 | Messaging | Signal 8.38.5 and WhatsApp 2.26.49.75 installed from their publishers. Launcher entries work; sign in or link accounts on the handset. The existing system Messaging update (19 over 16) was left untouched. |
-| Pocket Agent | **0.10** updated in place. 🤔 launcher, local attachments, longer offline dictation, private notes, reminders and reviewed Pi chat rules. Optional microphone and notification permissions; no network permission. Locally debug-signed development APK, not a production signing channel. |
+| Pocket Agent | **0.11** updated in place. 🤔 launcher, automatic offline image reading, longer offline dictation, private notes, reminders and reviewed Pi chat rules. Optional microphone and notification permissions; no network permission. Locally debug-signed development APK, not a production signing channel. |
 | Offline model | LFM3 1.7B Uncensored AD-Q4_K_M verified and imported into Pocket Agent private storage. Loaded on demand, released after the answer. No Pi, Google account or cloud needed. |
 | Dictation | LiquidAI LFM3 Audio 2B Q4_K_M and matching projector, verified from the Pi over the local link. No model download over the internet. |
-| Alternative | Original Tarkh 1.3.1 kept separate. LFM3 1.7B, Nanbeige 4.3 3B and its DFlash2 pack verified in Tarkh’s model folder. Qwen3.5 4B and its image projector added beside them. Neither app was replaced. |
+| Alternative | Original Tarkh 1.3.1 kept separate. LFM3 1.7B, Nanbeige 4.3 3B and its DFlash2 pack verified in Tarkh’s model folder. Qwen3.5 4B and its image projector added beside them. Tarkh and its files remain independent of Pocket Agent. |
 
 ## Try it
 
-**Chat in 0.10:** “Thinking…” and other temporary notices sit in the center with a half-transparent background. The first words replace the notice with an ordinary opaque bubble. Speech previews no longer start with “Transcribing:”.
+**Chat:** “Thinking…” and other temporary notices sit in the center with a half-transparent background. The first words replace the notice with an ordinary opaque bubble. Speech previews no longer start with “Transcribing:”.
 
 **Browser:** a printed tool request is model output, not a browser action. Pocket Agent hides those blocks in previews, completed replies and restored assistant messages. A browser request explains that nothing ran. Type **Open Brave** or **Open browser** to launch Brave yourself. The chat does not search the web.
 
 **Attachments:** tap **+** inside the field, at the bottom right even as you type more lines. The mic stays on the left and Send on the right. Choose one local file. Tap its card to check the content, **×** to remove it or the triangle to send it with an optional question. Picking a new file replaces the card, not your typed draft.
 
-The model can read text, selectable PDF text and offline audio transcripts. Long files show a labeled excerpt. Pictures get a thumbnail, **not visual analysis**. Other formats may only show file information. Nothing is uploaded. [Formats, limits and privacy](app/README.md#attachments).
+The model can read text, selectable PDF text and offline audio transcripts. Long files show a labeled excerpt. Images are analyzed locally on Send, not when picked. Other formats may only show file information. Nothing is uploaded. [Formats, limits and privacy](app/README.md#attachments).
 
 **Voice:** tap the mic to start. If asked, choose **Continue**, grant access in Android and tap the mic again. The text field becomes a live waveform and timer. The mic pulses with your voice.
 
@@ -40,15 +40,15 @@ The model can read text, selectable PDF text and offline audio transcripts. Long
 
 Try typing **Remember this: I prefer tea**, **Recall: tea**, **/remind 10 Check the oven** or **/new**. Notifications are optional; Android may delay reminders and reboot cancels them. [Instructions and privacy](app/README.md#voice-notes-and-reminders).
 
-**Vision:** LFM3 1.7B and Nanbeige are text-only. The separate LFM3-VL 2B files are in Downloads → Pocket-Bench. Pocket Agent still shows thumbnails, not image answers. Its model header does not switch models. See the [S21 tool and vision tests](docs/phone-benchmark.md).
+**Vision in 0.11:** tap **+**, choose a picture, then send it with an optional question. No manual switch. LFM3-VL 2B answers direct questions like “What’s the total?” itself. For requests such as “Translate this receipt” or “Calculate the tip”, it extracts observations, unloads and passes only text to LFM3 1.7B. A small English/German keyword list chooses the second step; it won’t catch every phrasing. The header and status show the switch. Reattach for another look: saved thumbnails cannot be reanalyzed. [Setup and limits](app/README.md#offline-vision).
 
 **Other models:** open **Tarkh → Models → Installed → Rescan**. Pocket Agent’s private files are invisible to Tarkh; Downloads is not its scan folder either. Separate verified copies are now in the [documented drop folder](https://github.com/RubenTorney/tarkh/tree/v1.3.1). Try the LFM3 and Nanbeige entries with **Web** off. The pack is a companion, not a third chat model. Listing, model startup and performance inside Tarkh still need a handset check. [Pi comparison and next model test](docs/comparison.md).
 
 **Chat:** tap the triangle to send; keyboard Enter adds a line. During a reply the centered square stops generation and keeps the partial answer. The circle matches the one-line field height. Drag vertically through the conversation to dismiss the keyboard.
 
-**Tap LFM3 1.7B** to see saved chat tokens, the prompt and reply counts, model details and **Home app settings**. The header shows the active or last measured context out of 8,192 and generation speed. Measurements start with the next model reply on upgrade. Only the last exchange is reused when it fits, so saved chat tokens can exceed the context size. You do not need to clear older messages to free space. Clear removes history and resets the counters.
+**Tap LFM3 1.7B** to see saved chat tokens, the prompt and reply counts, model details and **Home app settings**. The header shows the active or last measured context (8,192 text or 4,096 vision) and generation speed. Measurements start with the next model reply on upgrade. Only the last exchange is reused when it fits, so saved chat tokens can exceed the context size. You do not need to clear older messages to free space. Clear removes history and resets the counters.
 
-**Long messages:** Long pastes no longer stop at 2,000 characters. Replies appear progressively, then display headings, bullets, emphasis and code. The reply limit is now 1,024 tokens instead of 96. Type **continue** if the limit notice appears. Backgrounding chat still stops inference. [Exact limits](app/README.md).
+**Long messages:** Long pastes no longer stop at 2,000 characters. Replies appear progressively, then display headings, bullets, emphasis and code. The text reply limit is 1,024 tokens; image reading has a separate 512-token ceiling. Type **continue** if the limit notice appears. Backgrounding chat still stops inference. [Exact limits](app/README.md).
 
 Open Pocket Agent and ask **Show my battery**. Try **Open Brave**, **Open App Store**, **Open Signal**, **Open WhatsApp**, **Open F-Droid** or **Open Tarkh**. These are exact typed commands. Model output and chat history cannot launch apps. “Install F-Droid” opens its official website. No messages are sent by the assistant.
 
@@ -56,7 +56,13 @@ For a new install, follow the [app instructions](app/README.md) and use the [mod
 
 ### What was verified
 
-- **Snapshot 9:** temperature checks interrupted the Pocket Agent replay. All 21 synthetic answers were collected across three blocks; the mixed train query still produced unverified details. The newer Pi replay stopped at case 10. See [replay limitations](docs/comparison.md). Temporary instrumentation and benchmark executables were removed. The [0.10 APK](https://github.com/eminogrande/s21-agent-phone/releases/tag/s21-2026.12.13.8) is unchanged.
+- **Pocket Agent 0.11 on this S21:** the [synthetic receipt](app/test/market.png) returned the exact amount, code and circle color in **14.94 seconds**. A translation request finished in **42.70 seconds** including both stages. Vision released at 21.04 s, with the first visible text-model token at 33.88 s. These are individual runs after attachment decoding, **not** an estimate of switching overhead alone. [Method and caveats](docs/phone-benchmark.md#pocket-agent-011).
+- Both vision files were imported privately with size and SHA-256 checks. The model screen and image-send setup offer manual import on fresh installs. Cancellation tests stopped a direct answer and stopped at the handoff without a text reply. The composer test checked both model labels and context capacities. The unlocked picker and real photos still need an owner check.
+
+- The original downloads were kept. The private vision pair needs another 1.25 GB on disk; Android reported about 87 GB free afterward. No model is kept running for future images. On a repeat translation the process used about 68 MiB between models and 63 MiB after the reply. The test package was removed.
+- **0.11 regression checks:** the host tests and S21 attachment, composer, personal and voice checks passed, including a 75.58 s long-speech/silence test. All 21 synthetic answers were collected in two blocks with a cooling break. The phone still invented train details. The Pi returned 21 answers but failed a separate voice topic switch. [What the replays show](docs/comparison.md).
+
+- **Snapshot 9:** temperature checks interrupted the Pocket Agent replay. All 21 synthetic answers were collected across three blocks; the mixed train query still produced unverified details. The newer Pi replay stopped at case 10. See [replay limitations](docs/comparison.md). Temporary instrumentation and benchmark executables were removed. That snapshot did not change the [0.10 APK](https://github.com/eminogrande/s21-agent-phone/releases/tag/s21-2026.12.13.8).
 
 - **0.10 on the S21:** tested centered temporary notices at 128/255 background opacity, full-contrast text, normal opaque streamed replies, raw speech previews and counters. A synthetic browser call stayed hidden at every character boundary. Android resolved the typed browser command to Brave without opening a page. A host check also confirmed old assistant turns are filtered before reuse, not literal user messages. Cold launch: 209 ms; PSS after two seconds: 33,819 KiB. No unlocked visual check.
 - The Pi and first 0.10 candidate each answered 21 fictional cases. The candidate incorrectly claimed access to a service. The release passed focused rechecks of the two changed capability cases and the composer. See [comparison and remaining errors](docs/comparison.md). That run predates the separate model experiments.

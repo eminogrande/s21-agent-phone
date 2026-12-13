@@ -2,6 +2,14 @@
 
 The release number identifies the whole phone snapshot. Pocket Agent has its own version. Dates are local project dates; older work below was documented retrospectively.
 
+## s21-2026.12.13.10 — Pocket Agent 0.11: automatic offline image reading
+
+- [Pocket Agent 0.11 for ARM64](https://github.com/eminogrande/s21-agent-phone/releases/download/s21-2026.12.13.10/Pocket-Agent-0.11-arm64.apk) keeps LFM3 1.7B Uncensored for text. Sending an image starts LFM3-VL 2B. A direct request gets a vision answer; English/German caption cues such as “translate” pass extracted observations to the text model after vision releases. A status and context meter show the switch. Picking, importing or restoring a picture never sends it.
+- Imported the already verified 1.25 GB vision pair privately. The first USB import failed because the staging copies were unreadable by the app. Corrected read access on those copies only. Size and SHA-256 checks passed; the verified staging files were removed. Kept the originals and all other models. No network, new permission, system change or Tarkh update.
+- A synthetic receipt returned the exact total, code and color in 14.938 s. Translation took 42.700 s, including vision release and the text response. Confirmed separate model mappings, no intermediate extraction in chat, stopping at the first preview and cancellation at the handoff. Analysis uses up to 1,024 pixels per edge; history keeps only a small preview plus metadata and visible chat. See [timings and memory](https://github.com/eminogrande/s21-agent-phone/blob/s21-2026.12.13.10/docs/phone-benchmark.md#pocket-agent-011).
+- Host and S21 checks covered routing, import rejection, streaming, the composer, attachments, notes, mocked reminders and synthetic speech beyond one minute. Stopped the S21 replay for heat after case 17; finished 18–21 separately. The phone invented train details. The Pi returned 21 answers but failed a separate voice topic change. No tools or messengers ran from model output. Reviewed upstream changes without changing the shared instructions or fixtures.
+- For text-only operation just omit the image. To revert the app behavior, rebuild the 0.10 sources with the same signer and a higher version code; do not wipe the phone or uninstall to downgrade. Real photos, the unlocked picker, sustained heat and general OCR accuracy remain unverified. This is a development APK without weights.
+
 ## s21-2026.12.13.9 — Four offline models tested on the S21
 
 - Kept RestlessOS, both apps and the active Pocket Agent 0.10 text model unchanged. Verified and added the LFM3-VL 2B pair to Downloads/Pocket-Bench and the Qwen3.5 4B Soup80 pair to Tarkh’s model directory. Interrupted downloads were resumed and fully hashed. Neither app was switched, upgraded or given new permissions.

@@ -64,13 +64,13 @@ public class MainActivity extends Activity {
     private LinearLayout messageBox;
     private ScrollView scroller;
     private TextView emptyView, clearView, modelTitle, usage, speed;
-    private static final int PICK_FILE = 3;
+    private static final int PICK_FILE = 3, PICK_VISION = 6;
     private ImageButton sendView, micView;
     private FrameLayout editor;
     private LinearLayout attachmentBar;
     private TextView plus, fileLabel;
     private Attachment attachment;
-    private boolean loadingFile;
+    private boolean loadingFile, visionStats;
     private Voice recording;
     private VoiceWave wave;
     private TextView discard;
@@ -105,7 +105,7 @@ public class MainActivity extends Activity {
         Msg(boolean user, String text, Attachment file) {
             this.user = user;
             this.text = user ? text : Agent.visibleReply(text, false);
-            this.file = file;
+            this.file = file == null ? null : file.history();
         }
 
         String prompt() { return file == null ? text : file.prompt(text); }
@@ -123,6 +123,7 @@ public class MainActivity extends Activity {
         promptTokens = prefs.getInt("promptTokens", 0);
         replyTokens = prefs.getInt("replyTokens", 0);
         tokenRate = prefs.getFloat("tokenRate", 0);
+        visionStats = prefs.getBoolean("visionStats", false);
         updateStats();
         renderHistory();
     }
@@ -144,6 +145,12 @@ public class MainActivity extends Activity {
                     || new File(dir, "projector-import.part").isFile())) {
                 importVoice(null, dir);
             }
+        }
+        if (!pending && !LocalModel.visionReady(getFilesDir())) {
+            File dir = getExternalFilesDir(null);
+            if (dir != null && (new File(dir, "vision-import.part").isFile()
+                    || new File(dir, "vision-projector-import.part").isFile()))
+                importVision(null, dir);
         }
     }
 
@@ -410,7 +417,7 @@ public class MainActivity extends Activity {
         }
         prefs.edit().putString(KEY, array.toString())
                 .putInt("promptTokens", promptTokens).putInt("replyTokens", replyTokens)
-                .putFloat("tokenRate", (float) tokenRate).apply();
+                .putFloat("tokenRate", (float) tokenRate).putBoolean("visionStats", visionStats).apply();
     }
 
     private void renderHistory() {
@@ -439,6 +446,10 @@ public class MainActivity extends Activity {
             input.setError("Shorten your message or remove the attachment.");
             return;
         }
+        if (file != null && file.pixels != null && !LocalModel.visionReady(getFilesDir())) {
+            offerVision();
+            return; // Keep the caption and image. Import never sends them.
+        }
         boolean chatOnly = chatOnlyDraft();
         if (!chatOnly && text.trim().matches("(?is)^/remind\\s+[0-9].*")
                 && Build.VERSION.SDK_INT >= 33 && !allowed(android.Manifest.permission.POST_NOTIFICATIONS)) {
@@ -460,6 +471,13 @@ public class MainActivity extends Activity {
         trim();
         save();
 
+        if (file != null && file.pixels != null) {
+            partial = "";
+            beginModel(true);
+            startWork("Reading image…", () -> Agent.image(getFilesDir(), file.pixels, file.width,
+                    file.height, text, this::switchToText, this::preview));
+            return;
+        }
         if (file != null && file.text.isEmpty() && text.isEmpty()) {
             finishReply(generation, file.hasImage()
                     ? "I can show the image, but I can’t see its contents. Describe it in text."
@@ -536,6 +554,7 @@ public class MainActivity extends Activity {
         if (request == PICK_FILE) readAttachment(uri);
         else if (request == 1) importModel(uri, null);
         else if (request == 2) importVoice(uri, null);
+        else if (request == PICK_VISION) importVision(uri, null);
     }
 
     static Intent filePicker() {
@@ -838,6 +857,40 @@ public class MainActivity extends Activity {
         });
     }
 
+    private void offerVision() {
+        if (pending) return;
+        String name = LocalModel.visionFile(getFilesDir(), LocalModel.VISION).isFile()
+                ? "mmproj-LFM3-VL-2B-Q8_0.gguf" : "LFM3-VL-2B-QAD-Q4_0.gguf";
+        new AlertDialog.Builder(this).setTitle("Add offline vision")
+                .setMessage("Choose " + name + ". Both files together need 1.25 GB. Images stay on this phone.")
+                .setNegativeButton("Cancel", null).setPositiveButton("Choose", (d, i) -> {
+                    try {
+                        startActivityForResult(filePicker(), PICK_VISION);
+                    } catch (android.content.ActivityNotFoundException unavailable) {
+                        Toast.makeText(this, "File picker unavailable.", Toast.LENGTH_SHORT).show();
+                    }
+                }).show();
+    }
+
+    private void importVision(Uri uri, File staged) {
+        File dir = getFilesDir();
+        startWork("Checking offline vision…", () -> {
+            if (staged != null) LocalModel.importVision(dir, staged);
+            else try (InputStream in = getContentResolver().openInputStream(uri)) {
+                if (in == null) return null;
+                LocalModel.install(dir, in, LocalModel.visionFile(dir, LocalModel.VISION).isFile()
+                        ? LocalModel.VISION_PROJECTOR : LocalModel.VISION);
+            }
+            return LocalModel.visionReady(dir) ? "Offline vision ready." : "Choose the second vision file.";
+        }, message -> {
+            pending = false;
+            setBusy(null);
+            if (uri != null && message != null && !LocalModel.visionReady(dir)) offerVision();
+            else Toast.makeText(this, message == null ? "Vision import failed. Check file and free space."
+                    : message, Toast.LENGTH_LONG).show();
+        });
+    }
+
     private void importModel(Uri uri, File staged) {
         startWork("Verifying model…", () -> {
             try (InputStream in = staged == null ? getContentResolver().openInputStream(uri)
@@ -853,8 +906,25 @@ public class MainActivity extends Activity {
         });
     }
 
+    private void beginModel(boolean vision) {
+        visionStats = vision;
+        promptTokens = replyTokens = 0;
+        tokenRate = 0;
+        updateStats();
+    }
+
+    private void switchToText() {
+        Thread source = Thread.currentThread();
+        runOnUiThread(() -> {
+            if (worker != source || pendingRow == null || partial == null) return;
+            beginModel(false);
+            ((TextView) pendingRow.getChildAt(0)).setText("Thinking with LFM3…");
+        });
+    }
+
     private void request(String text, String previousUser, String previousAssistant, boolean chatOnly) {
         partial = "";
+        if (visionStats) beginModel(false);
         startWork("Thinking…", () -> chatOnly
                 ? Agent.chat(getApplicationContext(), previousUser, previousAssistant, text, this::preview)
                 : Agent.reply(getApplicationContext(), previousUser, previousAssistant, text, this::preview));
@@ -1089,6 +1159,7 @@ public class MainActivity extends Activity {
         cancelWork();
         stage(null);
         messages.clear();
+        visionStats = false;
         promptTokens = replyTokens = 0;
         tokenRate = 0;
         updateStats();
@@ -1101,11 +1172,13 @@ public class MainActivity extends Activity {
     private void updateStats() {
         boolean installed = addModel.getVisibility() == View.GONE;
         String name = installed ? "LFM3 1.7B" : "No model";
-        modelTitle.setText(name + " ▾");
+        modelTitle.setText((visionStats && partial != null ? "LFM3-VL 2B" : name) + " ▾");
         int used = promptTokens + replyTokens;
-        usage.setText(used == 0 && !messages.isEmpty() ? "Context — / 8,192" :
-                String.format(Locale.US, "Context %,d / %,d · %.0f%%",
-                        used, LocalModel.CONTEXT, 100.0 * used / LocalModel.CONTEXT));
+        int total = visionStats ? LocalModel.VISION_CONTEXT : LocalModel.CONTEXT;
+        contextBar.setMax(total);
+        String label = visionStats ? "Vision" : "Context";
+        usage.setText(used == 0 && !messages.isEmpty() ? String.format(Locale.US, "%s — / %,d", label, total) :
+                String.format(Locale.US, "%s %,d / %,d · %.0f%%", label, used, total, 100.0 * used / total));
         contextBar.setProgress(used);
         speed.setText(tokenRate > 0 ? String.format(Locale.US, "%.1f tok/s", tokenRate) : "— tok/s");
     }
@@ -1117,16 +1190,21 @@ public class MainActivity extends Activity {
         for (int i = 0; i < saved.length; i++) saved[i] = messages.get(i).prompt();
         String details = (ready ? "Offline · 1.13 GB · Text" : "Tap Add model to import LFM3.")
                 + "\nLFM3 Audio 2B · " + (LocalModel.voiceReady(getFilesDir()) ? "Offline · 1.27 GB" : "Tap the mic to import")
+                + "\nLFM3-VL 2B · " + (LocalModel.visionReady(getFilesDir())
+                        ? "Offline · 1.25 GB · On image send only" : "Optional · Add vision")
                 + "\n\n" + usage.getText() + "\n"
                 + String.format(Locale.US, "%,d prompt + %,d reply tokens\n", promptTokens, replyTokens)
                 + speed.getText() + " · generation only"
                 + "\n\nOnly the last exchange is reused when it fits. You don’t need to clear older messages to free context.";
-        AlertDialog dialog = new AlertDialog.Builder(this)
+        AlertDialog.Builder builder = new AlertDialog.Builder(this)
                 .setIcon(R.drawable.thinking_emoji)
                 .setTitle(ready ? "LFM3 1.7B Uncensored" : "No model installed")
                 .setMessage(details + (ready ? "\n\nCounting saved chat…" : ""))
                 .setNeutralButton("Home app settings", (d, which) -> openHomeSettings())
-                .setPositiveButton("Close", null).show();
+                .setPositiveButton("Close", null);
+        if (!pending && !LocalModel.visionReady(getFilesDir()))
+            builder.setNegativeButton("Add vision", (d, which) -> offerVision());
+        AlertDialog dialog = builder.show();
         if (!ready) return;
         new Thread(() -> {
             int tokens;

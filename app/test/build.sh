@@ -11,6 +11,7 @@ tmp=$(mktemp -d "$PWD/build/tests.XXXXXXXX")
 trap 'rm -rf "$tmp"' EXIT
 mkdir -p "$tmp"/{assets,target,classes,dex}
 python3 app/shared.py "$@" --cases "$tmp/assets/cases.json"
+cp app/test/market.png "$tmp/assets/"
 say -v Samantha -o "$tmp/en.aiff" 'The quick brown fox jumps over the lazy dog.'
 say -v Anna -o "$tmp/de.aiff" 'Mein Fahrrad ist blau. Wie spät ist es?'
 for lang in en de; do
@@ -23,7 +24,7 @@ aapt2 link -I "$platform" --manifest app/AndroidManifest.xml --java "$tmp/gen" \
     -o "$tmp/base.apk" "$tmp/resources.zip"
 javac --release 8 -encoding UTF-8 -cp "$platform" -d "$tmp/target" \
     "$tmp/gen/de/emin/agentphone/R.java" app/src/de/emin/agentphone/*.java
-javac --release 8 -encoding UTF-8 -cp "$platform:$tmp/target" -d "$tmp/classes" app/test/{ComposerTest,PersonalTest,ParityTest,AttachmentTest,LongVoiceTest}.java
+javac --release 8 -encoding UTF-8 -cp "$platform:$tmp/target" -d "$tmp/classes" app/test/{ComposerTest,PersonalTest,ParityTest,AttachmentTest,LongVoiceTest,VisionTest}.java
 jar cf "$tmp/tests.jar" -C "$tmp/classes" .
 d8 --min-api 29 --lib "$platform" --classpath "$tmp/target" --output "$tmp/dex" "$tmp/tests.jar"
 aapt2 link -I "$platform" --manifest app/test/AndroidManifest.xml -A "$tmp/assets" -o "$tmp/unsigned.apk"

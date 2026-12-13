@@ -172,11 +172,26 @@ public final class ComposerTest extends Instrumentation {
             java.lang.reflect.Method preview = method("preview", byte[].class, int.class, int.class, double.class);
             java.lang.reflect.Method transcript = method("previewTranscript", byte[].class);
             View root = activity.findViewById(android.R.id.content);
+            java.lang.reflect.Field vision = field("visionStats");
+            boolean oldVision = vision.getBoolean(activity);
             int p = prompt.getInt(activity), n = reply.getInt(activity);
             double speed = rate.getDouble(activity);
             if (worker.get(activity) != null) return "Unexpected active worker";
             try {
                 worker.set(activity, Thread.currentThread());
+                partial.set(activity, "");
+                method("beginModel", boolean.class).invoke(activity, true);
+                busy.invoke(activity, "Reading image…");
+                TextView title = (TextView) field("modelTitle").get(activity);
+                ProgressBar meter = (ProgressBar) field("contextBar").get(activity);
+                if (!title.getText().toString().contains("LFM3-VL") || meter.getMax() != 4096)
+                    return "Vision header or context incorrect";
+                method("switchToText").invoke(activity);
+                TextView status = (TextView) ((LinearLayout) row.get(activity)).getChildAt(0);
+                if (title.getText().toString().contains("LFM3-VL") || meter.getMax() != 8192
+                        || !status.getText().toString().contains("LFM3") || alpha(status) != 128)
+                    return "Incorrect vision handoff status";
+                busy.invoke(activity, new Object[]{null});
                 for (boolean speech : new boolean[]{false, true}) {
                     String label = speech ? "Transcribing offline…" : "Thinking…";
                     voice.setBoolean(activity, speech);
@@ -205,6 +220,7 @@ public final class ComposerTest extends Instrumentation {
                 }
             } finally {
                 worker.set(activity, null);
+                vision.setBoolean(activity, oldVision);
                 prompt.setInt(activity, p);
                 reply.setInt(activity, n);
                 rate.setDouble(activity, speed);

@@ -4,12 +4,15 @@ import android.content.ContentResolver;
 import android.database.Cursor;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
+import android.graphics.ColorSpace;
+import android.graphics.ImageDecoder;
 import android.graphics.pdf.PdfRenderer;
 import android.net.Uri;
 import android.os.Build;
 import android.os.ParcelFileDescriptor;
 import android.provider.OpenableColumns;
 import android.util.Base64;
+import android.util.Size;
 import android.webkit.MimeTypeMap;
 
 import java.io.*;
@@ -22,16 +25,32 @@ import org.json.JSONObject;
 /** Bounded, local snapshots. Never keep a document grant, full image or raw audio. */
 final class Attachment {
     private static final int LIMIT = 24000;
+    /** Longest edge of the transient, packed-ARGB analysis snapshot of a freshly picked image. */
+    private static final int ANALYSIS_EDGE = 1024;
+    /** Longest edge of the JPEG thumbnail that is actually kept in chat history. */
+    private static final int PREVIEW_EDGE = 256;
     final String name, info, text;
     private final String jpeg;
+    /** Packed ARGB analysis pixels for a newly picked image; null once saved, restored or historical. */
+    final int[] pixels;
+    final int width, height;
 
-    private Attachment(String name, String info, String text, String jpeg) {
+    private Attachment(String name, String info, String text, String jpeg, int[] pixels,
+            int width, int height) {
         this.name = name;
         this.info = info;
         this.text = text;
         this.jpeg = jpeg;
+        this.pixels = pixels;
+        this.width = width;
+        this.height = height;
     }
 
+    private Attachment(String name, String info, String text, String jpeg) {
+        this(name, info, text, jpeg, null, 0, 0);
+    }
+
+    /** Persist only the small JPEG preview and metadata, never analysis pixels. */
     JSONObject save() throws JSONException {
         return new JSONObject().put("name", name).put("info", info).put("text", text).put("jpeg", jpeg);
     }
@@ -39,6 +58,12 @@ final class Attachment {
     static Attachment restore(JSONObject item) {
         return item == null ? null : new Attachment(item.optString("name"), item.optString("info"),
                 item.optString("text"), item.optString("jpeg"));
+    }
+
+    /** A copy safe to keep in chat history: the thumbnail, without the full analysis image. */
+    Attachment history() {
+        return pixels == null ? this
+                : new Attachment(name, info, text, jpeg, null, 0, 0);
     }
 
     boolean hasImage() { return !jpeg.isEmpty(); }
@@ -158,26 +183,58 @@ final class Attachment {
         if (size > max) return unavailable(name, "Image exceeds 12 MiB");
         byte[] data = bytes(resolver, uri, max);
         if (data.length > max) return unavailable(name, "Image exceeds 12 MiB");
-        BitmapFactory.Options options = new BitmapFactory.Options();
-        options.inJustDecodeBounds = true;
-        BitmapFactory.decodeByteArray(data, 0, data.length, options);
-        int w = options.outWidth, h = options.outHeight;
+        // Keep the existing byte, edge and pixel guard on the encoded file before decoding.
+        BitmapFactory.Options bounds = new BitmapFactory.Options();
+        bounds.inJustDecodeBounds = true;
+        BitmapFactory.decodeByteArray(data, 0, data.length, bounds);
+        int w = bounds.outWidth, h = bounds.outHeight;
         if (w <= 0 || h <= 0 || Math.max(w, h) > 20000 || (long) w * h > 80_000_000)
             return unavailable(name, "Cannot preview image");
-        options.inJustDecodeBounds = false;
-        options.inSampleSize = 1;
-        while (Math.max(w, h) > 256 * options.inSampleSize) options.inSampleSize *= 2;
-        Bitmap preview = BitmapFactory.decodeByteArray(data, 0, data.length, options);
-        if (preview == null) return unavailable(name, "Cannot preview image");
+        Bitmap bounded = null;
+        try {
+            // Software decoding, EXIF orientation applied, and target size never upscales.
+            bounded = ImageDecoder.decodeBitmap(ImageDecoder.createSource(ByteBuffer.wrap(data)),
+                    (decoder, info, source) -> {
+                        decoder.setAllocator(ImageDecoder.ALLOCATOR_SOFTWARE);
+                        decoder.setTargetColorSpace(ColorSpace.get(ColorSpace.Named.SRGB));
+                        Size encoded = info.getSize();
+                        int longest = Math.max(encoded.getWidth(), encoded.getHeight());
+                        if (longest > ANALYSIS_EDGE) {
+                            double scale = ANALYSIS_EDGE / (double) longest;
+                            decoder.setTargetSize(
+                                    Math.max(1, (int) Math.round(encoded.getWidth() * scale)),
+                                    Math.max(1, (int) Math.round(encoded.getHeight() * scale)));
+                        }
+                    });
+            int width = bounded.getWidth(), height = bounded.getHeight();
+            if (width <= 0 || height <= 0 || Math.max(width, height) > ANALYSIS_EDGE)
+                return unavailable(name, "Cannot preview image");
+            int[] pixels = new int[width * height];
+            bounded.getPixels(pixels, 0, width, 0, 0, width, height);
+            String jpeg = preview(bounded);
+            if (jpeg == null) return unavailable(name, "Cannot preview image");
+            return new Attachment(name, w + " × " + h + " · image", "", jpeg, pixels, width,
+                    height);
+        } catch (IOException | RuntimeException unsupported) {
+            return unavailable(name, "Cannot preview image");
+        } finally {
+            if (bounded != null) bounded.recycle();
+        }
+    }
+
+    /** Encode a separate, small JPEG preview from the already bounded analysis bitmap. */
+    private static String preview(Bitmap image) {
+        int w = image.getWidth(), h = image.getHeight();
+        float scale = Math.min(1f, PREVIEW_EDGE / (float) Math.max(w, h));
+        Bitmap small = scale >= 1f ? image : Bitmap.createScaledBitmap(image,
+                Math.max(1, Math.round(w * scale)), Math.max(1, Math.round(h * scale)), true);
         ByteArrayOutputStream output = new ByteArrayOutputStream();
         try {
-            if (!preview.compress(Bitmap.CompressFormat.JPEG, 80, output))
-                return unavailable(name, "Cannot preview image");
+            if (!small.compress(Bitmap.CompressFormat.JPEG, 80, output)) return null;
         } finally {
-            preview.recycle();
+            if (small != image) small.recycle();
         }
-        return new Attachment(name, w + " × " + h + " · preview only · no vision", "",
-                Base64.encodeToString(output.toByteArray(), Base64.NO_WRAP));
+        return Base64.encodeToString(output.toByteArray(), Base64.NO_WRAP);
     }
 
     private static Attachment pdf(ContentResolver resolver, Uri uri, File dir, String name)
