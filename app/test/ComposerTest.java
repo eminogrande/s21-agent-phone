@@ -33,7 +33,7 @@ public final class ComposerTest extends Instrumentation {
         boolean passed = error == null;
         Bundle result = new Bundle();
         result.putBoolean("passed", passed);
-        result.putString("message", passed ? "Composer, reactive wave, send/edit, icons and mic touch checks passed" : error);
+        result.putString("message", passed ? "Composer, attachment anchor/removal, wave, send/edit, long draft, icons and mic checks passed" : error);
         if (!passed) result.putString("error", error);
         finish(passed ? Activity.RESULT_OK : Activity.RESULT_CANCELED, result);
     }
@@ -116,6 +116,27 @@ public final class ComposerTest extends Instrumentation {
         if (mic == null || mic.getHeight() != send.getHeight()) return "Mic missing or wrong size";
         if (inkProblem(mic) != null) return "Mic icon " + inkProblem(mic);
         if (input.length() == 0) {
+            View plus = find(root, TextView.class, "Attach file");
+            if (plus == null || !plus.hasOnClickListeners() || plus.getParent() != input.getParent()
+                    || plus.getRight() != input.getRight() || plus.getBottom() != input.getBottom()
+                    || plus.getWidth() > input.getPaddingRight()) return "Attachment button misplaced";
+            input.setText("First\nSecond\nThird");
+            root.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
+                    View.MeasureSpec.makeMeasureSpec(height, View.MeasureSpec.EXACTLY));
+            root.layout(0, 0, width, height);
+            if (plus.getTop() <= 0 || plus.getBottom() != input.getBottom()
+                    || plus.getRight() != input.getRight()) return "Plus moved on multiline input";
+            Intent picker = MainActivity.filePicker();
+            if (!picker.getBooleanExtra(Intent.EXTRA_LOCAL_ONLY, false) ||
+                    !Intent.ACTION_OPEN_DOCUMENT.equals(picker.getAction()) ||
+                    !"*/*".equals(picker.getType())) return "Wrong document picker";
+            activity.stage(Attachment.restore(new org.json.JSONObject()));
+            if (!activity.chatOnlyDraft()) return "Attachment enabled actions";
+            View remove = find(root, TextView.class, "Remove attachment");
+            if (remove == null || !remove.performClick() || activity.chatOnlyDraft()
+                    || !"First\nSecond\nThird".contentEquals(input.getText()))
+                return "Attachment removal changed draft";
+            input.setText("");
             String error = recordingCheck(activity, root, input, mic, send);
             if (error != null) return error;
         }
@@ -182,6 +203,14 @@ public final class ComposerTest extends Instrumentation {
         if (!a.chatOnlyDraft()) return "Editing enabled voice commands";
         input.setText("");
         if (a.chatOnlyDraft()) return "Clearing did not restore typed mode";
+        Voice longTake = new Voice();
+        longTake.tooLong = true;
+        a.showRecording(longTake);
+        a.completeVoice(longTake, "Long transcript", sent::add);
+        if (!a.chatOnlyDraft() || sent.size() != 1 || !"Long transcript".contentEquals(input.getText()))
+            return "Oversized transcript lost instead of drafted";
+        input.setText("");
+        input.setError(null);
         a.showRecording(new Voice());
         View discard = find(root, TextView.class, "Discard recording");
         if (discard == null || !discard.performClick() || wave.getVisibility() != View.GONE

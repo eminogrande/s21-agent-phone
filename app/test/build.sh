@@ -16,12 +16,14 @@ say -v Anna -o "$tmp/de.aiff" 'Mein Fahrrad ist blau. Wie spät ist es?'
 for lang in en de; do
     ffmpeg -hide_banner -loglevel error -i "$tmp/$lang.aiff" -ar 16000 -ac 1 -f s16le "$tmp/assets/$lang.raw"
 done
+ffmpeg -hide_banner -loglevel error -i "$tmp/en.aiff" -ar 44100 -ac 2 "$tmp/assets/test.wav"
+ffmpeg -hide_banner -loglevel error -i "$tmp/en.aiff" -ar 48000 -ac 2 -c:a aac "$tmp/assets/test.m4a"
 aapt2 compile --dir app/res -o "$tmp/resources.zip"
 aapt2 link -I "$platform" --manifest app/AndroidManifest.xml --java "$tmp/gen" \
     -o "$tmp/base.apk" "$tmp/resources.zip"
 javac --release 8 -encoding UTF-8 -cp "$platform" -d "$tmp/target" \
     "$tmp/gen/de/emin/agentphone/R.java" app/src/de/emin/agentphone/*.java
-javac --release 8 -encoding UTF-8 -cp "$platform:$tmp/target" -d "$tmp/classes" app/test/{ComposerTest,PersonalTest,ParityTest}.java
+javac --release 8 -encoding UTF-8 -cp "$platform:$tmp/target" -d "$tmp/classes" app/test/{ComposerTest,PersonalTest,ParityTest,AttachmentTest,LongVoiceTest}.java
 jar cf "$tmp/tests.jar" -C "$tmp/classes" .
 d8 --min-api 29 --lib "$platform" --classpath "$tmp/target" --output "$tmp/dex" "$tmp/tests.jar"
 aapt2 link -I "$platform" --manifest app/test/AndroidManifest.xml -A "$tmp/assets" -o "$tmp/unsigned.apk"

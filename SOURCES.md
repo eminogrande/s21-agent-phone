@@ -1,4 +1,4 @@
-# S21 sources and checksums · s21-2026.12.13.6
+# S21 sources and checksums · s21-2026.12.13.7
 
 This is an inventory of the phone project, not a set of instructions to flash all these files. **Only the installed applications section describes the current APK set managed or observed during this work.** It is not an inventory of private user apps or every Android system package.
 
@@ -10,13 +10,13 @@ The release provides a plain SHA256SUMS file using the names below. Some files h
 
 | File | Bytes | SHA-256 | Source and purpose |
 |---|---:|---|---|
-| `Pocket-Agent-0.8-arm64.apk` | 6538389 | `3e7597a36a8be332bf59776a4702eb1ecb440af0388ddf095155d0cffda7025b` | [Project APK](https://github.com/eminogrande/s21-agent-phone/releases/download/s21-2026.12.13.6/Pocket-Agent-0.8-arm64.apk) · de.emin.agentphone 0.8 (8), development build. |
+| `Pocket-Agent-0.9-arm64.apk` | 6571157 | `ae1eb444f60855688b9dca36b19ccb44e49c9d149e9b99f2be220cabcfbe4ac0` | [Project APK](https://github.com/eminogrande/s21-agent-phone/releases/download/s21-2026.12.13.7/Pocket-Agent-0.9-arm64.apk) · de.emin.agentphone 0.9 (9), development build. |
 | `Bravearm64Universal.apk` | 215094011 | `6732b97211367987c5722584e45f6b96283754a4ce2055b0276abc914ccc333c` | [Brave 1.101.63](https://github.com/brave/brave-browser/releases/download/v1.101.63/Bravearm64Universal.apk) · com.brave.browser (430106304). Publisher asset digest matched. Browser role and welcome screen verified. |
 | `Signal.apk` | 118084319 | `6aba97e2bb592acc281024d48511c96dae66f528461181fe164999e3c0ae2c78` | [Signal 8.38.5](https://updates.signal.org/android/Signal-Android-website-prod-universal-release-8.38.5.apk) · org.thoughtcrime.securesms (179102). Website distribution; update manifest hash and [signer](https://signal.org/android/apk/) matched. |
 | `WhatsApp.apk` | 174638550 | `746867528554699d6f5ae39f3c7444d980ea1361c1ed6f050705bfd6f6114643` | [WhatsApp 2.26.49.75](https://www.whatsapp.com/download/android) · com.whatsapp (264907516). Direct publisher download; both signing keys match [WhatsApp’s published fingerprints](https://www.whatsapp.com/.well-known/assetlinks.json). Temporary CDN URLs deliberately omitted. |
 | `F-Droid.apk` | 12774751 | `dac55a0d17b1edf7e7286b48cfbd70c7c52fbb32a00af062c68830a437c47959` | [F-Droid 2.0.3](https://f-droid.org/packages/org.fdroid.fdroid/) · org.fdroid.fdroid (2000053). [APK](https://f-droid.org/F-Droid.apk) certificate and [detached signature](https://f-droid.org/F-Droid.apk.asc) verified against [published keys](https://f-droid.org/en/docs/Release_Channels_and_Signing_Keys/). |
 | `Tarkh-v1.3.1-arm64.apk` | 19680347 | `fd65f88d844be66c40058d2832f7a684685d4b739def8249d3b9fb88d60dd54b` | [Tarkh 1.3.1](https://github.com/RubenTorney/tarkh/releases/download/v1.3.1/Tarkh-v1.3.1-arm64.apk) · dev.quanta.quanta_app (2008). GitHub release digest matched. |
-| `AppStore-36.apk` | 2740009 | `0247e7ad3f244cf7d79a00b1bc5780cbf195da6484ad6545b4940223ddb24e52` | [Bundled App Store 36](https://github.com/GrapheneOS/AppStore/releases/download/36/AppStore-36.apk) · app.grapheneos.apps. Active after the rollback. Hash matches upstream. |
+| `AppStore-37.apk` | 4091420 | `23dc49313d2ff508b0249f767a81ed48892e57b90ed1094a8d094fd41f6df3b7` | [App Store 37](https://github.com/GrapheneOS/AppStore/releases/tag/37) · installed again, hash rechecked. Previously crashed on startup; not launched this time. |
 | `Messaging-19.apk` | 21697004 | `c8d5d3e39ba58968b802a3b4df83bd81badc198a5ff61469a42a1c4b158989de` | [System Messaging 19](https://github.com/GrapheneOS/Messaging/releases/tag/19) · com.android.messaging (20000019). Existing update over 16, observed only. Hash from installed base APK; descriptive filename, not a hosted asset. |
 
 ## Models
@@ -33,9 +33,9 @@ The release provides a plain SHA256SUMS file using the names below. Some files h
 
 | File | Bytes | SHA-256 | Source and purpose |
 |---|---:|---|---|
-| `WHATSAPP.md` | 123 | `02285792cc5cd13d978974fb1ba7dcb02f12aad7be61adbb9839ccc955639b40` | [Shared chat style](https://github.com/eminogrande/agent-emin-de/blob/f907d6daccf86973599bd8a161ce21d33c8b9bcb/emin/WHATSAPP.md) · upstream source, not shipped as a file. |
-| `agents.py` | 34733 | `22fb2897284d0fcedb42c621ceca96c8ec2c9cb6e366db70a9b850df36078974` | [Chat boundaries, read as data only](https://github.com/eminogrande/agent-emin-de/blob/f907d6daccf86973599bd8a161ce21d33c8b9bcb/emin/agents.py) · upstream source, not shipped as a file. |
-| `phone_cases.json` | 3055 | `0518d89e3f4337c523a4a89d83a2d5b31a5096deaa0ab5f8918738439788cfc5` | [18 synthetic cases, test only](https://github.com/eminogrande/agent-emin-de/blob/f907d6daccf86973599bd8a161ce21d33c8b9bcb/scripts/phone_cases.json) · upstream source, not shipped as a file. |
+| `WHATSAPP.md` | 123 | `02285792cc5cd13d978974fb1ba7dcb02f12aad7be61adbb9839ccc955639b40` | [Shared chat style](https://github.com/eminogrande/agent-emin-de/blob/1eaf1b9ef37e8d767b5c16bb2f583705db313536/emin/WHATSAPP.md) · upstream source, not shipped as a file. |
+| `agents.py` | 36593 | `d97af30385726999336ac78890e517c64b01bbce9b5efecd9007fb5ff18eca35` | [Chat boundaries, read as data only](https://github.com/eminogrande/agent-emin-de/blob/1eaf1b9ef37e8d767b5c16bb2f583705db313536/emin/agents.py) · upstream source, not shipped as a file. |
+| `phone_cases.json` | 3055 | `0518d89e3f4337c523a4a89d83a2d5b31a5096deaa0ab5f8918738439788cfc5` | [18 synthetic cases, test only](https://github.com/eminogrande/agent-emin-de/blob/1eaf1b9ef37e8d767b5c16bb2f583705db313536/scripts/phone_cases.json) · upstream source, not shipped as a file. |
 
 ## System and recovery
 
@@ -61,13 +61,15 @@ The release provides a plain SHA256SUMS file using the names below. Some files h
 | `llama.tar.gz` | 40280206 | `ae4c18b66e8aaadd435fdb9984ebd2e44527c90031422cb5d5f28d86103c568a` | [llama.cpp 72a780e6](https://codeload.github.com/ggml-org/llama.cpp/tar.gz/72a780e6a6b5e64aee96379f67765760003d7948) · source archive pinned in the build. CPU-only JNI, including mtmd for audio. |
 | `Pocket-Agent-0.1.apk` | 5223020 | `48466bf7f6755ea50addb9dacd5344e4424d1f207e4b4b7d6f5fd441156c29e7` | First local build, tested on the host. Superseded before provisioning. |
 | `Pocket-Agent-0.2.apk` | 5223020 | `667b65791e621c1fd1d32495135594ce58e2ba68d52d9939eed53ff4ae9b6abd` | First launcher installed on this phone. Superseded by 0.3. |
-| `AppStore-37.apk` | 4091420 | `23dc49313d2ff508b0249f767a81ed48892e57b90ed1094a8d094fd41f6df3b7` | [App Store 37](https://github.com/GrapheneOS/AppStore/releases/tag/37) · observed installed, matched upstream, crashed on startup. Rolled back only this update. |
+| `AppStore-36.apk` | 2740009 | `0247e7ad3f244cf7d79a00b1bc5780cbf195da6484ad6545b4940223ddb24e52` | [Bundled App Store 36](https://github.com/GrapheneOS/AppStore/releases/download/36/AppStore-36.apk) · app.grapheneos.apps. Worked after the earlier rollback; superseded again by 37. |
 | `Pocket-Agent-0.3-arm64.apk` | 5223020 | `5b821923852ea456de768bc19f966e6efe7c9491b1281cbfc2400d696a71e668` | [Previous project APK](https://github.com/eminogrande/s21-agent-phone/releases/download/s21-2026.12.13.1/Pocket-Agent-0.3-arm64.apk) · de.emin.agentphone 0.3 (3), development build. |
 | `Pocket-Agent-check-0.4.apk` | 12715 | `182b25b9cf4aeffe2b51c22a3cbe12dc350fe48606599f0fade02832890b8de8` | First temporary 0.4 test: model hash, Markdown and a repetitive stress prompt. Superseded by the bounded check. |
 | `Pocket-Agent-check-0.4b.apk` | 12715 | `45789dea6e89011ff43eaebea0be8af98c298127c641292ad34be55e342974a0` | Temporary 0.4 verification of the composer, model digest, Markdown and a forced 128-token reply limit. Removed after testing. |
 | `Pocket-Agent-0.4-arm64.apk` | 5243500 | `d3e5414ac348f693feebbdee6c0903da68cca95c3dfac6d9464dd1de64dd6f02` | [Previous project APK](https://github.com/eminogrande/s21-agent-phone/releases/download/s21-2026.12.13.2/Pocket-Agent-0.4-arm64.apk) · de.emin.agentphone 0.4 (4), development build. |
 | `Pocket-Agent-0.5-arm64.apk` | 5243500 | `89a5f0e637d0d08a58e6249eabb759b0fd864283439f06081a927c0e781e4e00` | [Previous project APK](https://github.com/eminogrande/s21-agent-phone/releases/download/s21-2026.12.13.3/Pocket-Agent-0.5-arm64.apk) · de.emin.agentphone 0.5 (5), development build. |
 | `Pocket-Agent-0.6-arm64.apk` | 6521452 | `74228354e4d42dd4743a9a9a7bd91fd723e56b4b4dc7c03c750afdd50375c462` | [Previous project APK](https://github.com/eminogrande/s21-agent-phone/releases/download/s21-2026.12.13.4/Pocket-Agent-0.6-arm64.apk) · de.emin.agentphone 0.6 (6), development build. |
+| `Pocket-Agent-0.8-arm64.apk` | 6538389 | `3e7597a36a8be332bf59776a4702eb1ecb440af0388ddf095155d0cffda7025b` | [Previous project APK](https://github.com/eminogrande/s21-agent-phone/releases/download/s21-2026.12.13.6/Pocket-Agent-0.8-arm64.apk) · de.emin.agentphone 0.8 (8), development build. |
+| `Pocket-Agent-check-0.9.apk` | 692954 | `42fc47ef5aa1d633fa03ee1801ef54fc150e14ba8226ff94f6399f92b545fe1a` | Locally built temporary test package (app/test): synthetic documents, voice, composer and replay. Not distributed. |
 | `Pocket-Agent-0.7-arm64.apk` | 6521452 | `c80f798aae37f6a701adc42808da0c553c56bebc48dc1b5cce861f5fd2846335` | [Previous project APK](https://github.com/eminogrande/s21-agent-phone/releases/download/s21-2026.12.13.5/Pocket-Agent-0.7-arm64.apk) · de.emin.agentphone 0.7 (7), development build. |
 | `Pocket-Agent-0.6-candidate.apk` | 6521452 | `ea08db22d54a948223048a3d9f5dd7e189e28c3d47c3df02bab8f51d34ee05c6` | First test build before prompt and microphone icon refinements. Superseded, not the release APK. |
 | `Pocket-Agent-0.5-candidate.apk` | 5243500 | `53bd6a433c1be27cd119372a3b16047d7bfbb9913bf6894661878ca9986be4c0` | First 0.5 candidate, superseded immediately after icon rendering failed the on-device check. Not the release APK. |

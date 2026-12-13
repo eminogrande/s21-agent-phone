@@ -2,6 +2,15 @@
 
 The release number identifies the whole phone snapshot. Pocket Agent has its own version. Dates are local project dates; older work below was documented retrospectively.
 
+## s21-2026.12.13.7 — Pocket Agent 0.9: attachments and longer dictation
+
+- Kept the mic on the left and Send on the right. The new **+** sits inside the lower-right corner of the field. Pick, preview, replace or remove one local file before sending. Captions and file text go only to chat.
+- Added UTF-8 text, selectable PDF text on Android 15+, image thumbnails and offline audio import through Android’s decoders. No vision or OCR. Large extracts are labeled; unsupported formats carry information only. No new permissions, network, model downloads or lasting file grants.
+- Removed the one-minute recording cutoff. Foreground capture uses private unlinked scratch storage. Release the mic first, then stream text from bounded speech windows. Tap the red mic to finish and send, ■ to edit, × to discard. A complete take too large for one prompt stays editable. Power, storage, interruption and recognition errors are still real limits.
+- Reviewed matching public and deployed Pi revisions. WhatsApp voice topics, recaps, paging and paused check-ins are not Android behavior. The 18 fictional cases and shared instructions did not change.
+- Fixed a missing message renderer during integration and a test fixture that treated Android’s PDF writer as AutoCloseable. Host chat and continuity checks passed. S21 tests covered the composer, synthetic document and audio import, a take over 72 seconds, silence, short bilingual speech and isolated personal commands. All 18 cases returned answers; known food and caption mistakes remain. No owner recording or file was used. The test package was removed.
+- Updated only Pocket Agent in place. No OS, launcher, messenger or store changes. App Store 37 was detected again, not retested. To back out, leave Pocket Agent for the existing launcher; do not uninstall if you need private data. The previous snapshot remains available. Check sustained live capture, the actual picker and keyboard on an unlocked phone.
+
 ## s21-2026.12.13.6 — Pocket Agent 0.8: reactive dictation and a thinking face
 
 - The composer now shows a rolling waveform, recording time and a pulsing microphone based on measured audio. Tap the red mic again to finish and send to local chat; reaching 60 seconds also sends. Tap ■ while recording to edit instead, or × to discard. Automatic send preserves any typed draft and cannot start tools.

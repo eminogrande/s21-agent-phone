@@ -62,7 +62,13 @@ public class MainActivity extends Activity {
     private LinearLayout messageBox;
     private ScrollView scroller;
     private TextView emptyView, clearView, modelTitle, usage, speed;
+    private static final int PICK_FILE = 3;
     private ImageButton sendView, micView;
+    private FrameLayout editor;
+    private LinearLayout attachmentBar;
+    private TextView plus, fileLabel;
+    private Attachment attachment;
+    private boolean loadingFile;
     private Voice recording;
     private VoiceWave wave;
     private TextView discard;
@@ -89,10 +95,17 @@ public class MainActivity extends Activity {
         final boolean user;
         final String text;
 
-        Msg(boolean user, String text) {
+        final Attachment file;
+
+        Msg(boolean user, String text) { this(user, text, null); }
+
+        Msg(boolean user, String text, Attachment file) {
             this.user = user;
             this.text = text;
+            this.file = file;
         }
+
+        String prompt() { return file == null ? text : file.prompt(text); }
     }
 
     @Override
@@ -224,6 +237,20 @@ public class MainActivity extends Activity {
         });
         root.addView(addModel, new LinearLayout.LayoutParams(-2, -2));
 
+        attachmentBar = new LinearLayout(this);
+        attachmentBar.setGravity(Gravity.CENTER_VERTICAL);
+        attachmentBar.setPadding(dp(18), dp(4), dp(10), dp(4));
+        fileLabel = makeText("", 14, TEXT);
+        fileLabel.setMaxLines(3);
+        fileLabel.setOnClickListener(v -> inspectFile(attachment));
+        attachmentBar.addView(fileLabel, new LinearLayout.LayoutParams(0, -2, 1));
+        TextView remove = action("×", "Remove attachment");
+        remove.setTextSize(24);
+        remove.setOnClickListener(v -> stage(null));
+        attachmentBar.addView(remove, new LinearLayout.LayoutParams(dp(48), dp(48)));
+        attachmentBar.setVisibility(View.GONE);
+        root.addView(attachmentBar);
+
         LinearLayout compose = new LinearLayout(this);
         compose.setOrientation(LinearLayout.HORIZONTAL);
         compose.setGravity(Gravity.BOTTOM);
@@ -242,8 +269,8 @@ public class MainActivity extends Activity {
         input.setIncludeFontPadding(false);
         input.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
         int size = Math.max(dp(48), input.getLineHeight() + dp(20));
-        input.setBackground(round(FIELD, 24));
-        input.setPadding(dp(18), dp(10), dp(18), dp(10));
+        input.setBackground(null);
+        input.setPadding(dp(18), dp(10), size, dp(10));
         input.setMinHeight(size);
         input.setMaxLines(4);
         input.addTextChangedListener(new android.text.TextWatcher() {
@@ -261,7 +288,18 @@ public class MainActivity extends Activity {
         LinearLayout.LayoutParams micParams = new LinearLayout.LayoutParams(size, size);
         micParams.setMarginEnd(dp(6));
         compose.addView(micView, micParams);
-        compose.addView(input, new LinearLayout.LayoutParams(0, -2, 1f));
+        editor = new FrameLayout(this);
+        editor.setBackground(round(FIELD, 24));
+        editor.addView(input, new FrameLayout.LayoutParams(-1, -2));
+        plus = action("+", "Attach file");
+        plus.setTextColor(MUTED);
+        plus.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 24);
+        plus.setPadding(0, 0, 0, 0);
+        plus.setGravity(Gravity.CENTER);
+        plus.setIncludeFontPadding(false);
+        plus.setOnClickListener(v -> chooseFile());
+        editor.addView(plus, new FrameLayout.LayoutParams(size, size, Gravity.RIGHT | Gravity.BOTTOM));
+        compose.addView(editor, new LinearLayout.LayoutParams(0, -2, 1f));
         wave = new VoiceWave(this);
         wave.setVisibility(View.GONE);
         compose.addView(wave, new LinearLayout.LayoutParams(0, size, 1f));
@@ -278,7 +316,7 @@ public class MainActivity extends Activity {
         setReplying(false);
         sendView.setOnClickListener(v -> {
             if (recording != null) recording.finish(true);
-            else if (voiceBusy) cancelWork();
+            else if (voiceBusy || loadingFile) cancelWork();
             else if (partial != null) stopReply();
             else sendInput();
         });
@@ -346,7 +384,8 @@ public class MainActivity extends Activity {
             JSONArray array = new JSONArray(prefs.getString(KEY, "[]"));
             for (int i = Math.max(0, array.length() - MAX_MESSAGES); i < array.length(); i++) {
                 JSONObject item = array.getJSONObject(i);
-                messages.add(new Msg(item.optBoolean("u"), item.optString("t")));
+                messages.add(new Msg(item.optBoolean("u"), item.optString("t"),
+                        Attachment.restore(item.optJSONObject("file"))));
             }
         } catch (Exception ignored) {
             // A damaged store simply starts an empty, private chat.
@@ -360,6 +399,7 @@ public class MainActivity extends Activity {
             try {
                 item.put("u", message.user);
                 item.put("t", message.text);
+                if (message.file != null) item.put("file", message.file.save());
             } catch (Exception ignored) {
                 continue;
             }
@@ -373,22 +413,27 @@ public class MainActivity extends Activity {
     private void renderHistory() {
         messageBox.removeAllViews();
         for (Msg message : messages) {
-            messageBox.addView(row(message.text, message.user));
+            messageBox.addView(messageRow(message));
         }
         updateEmpty();
         scrollDown();
     }
 
     boolean chatOnlyDraft() {
-        return voiceDraft;
+        return voiceDraft || attachment != null;
     }
 
     private void sendInput() {
         if (pending) return;
         String text = input.getText().toString();
-        if (text.trim().isEmpty()) return;
+        if (attachment == null && text.trim().isEmpty()) return;
         if (text.length() > 32768 || text.getBytes(StandardCharsets.UTF_8).length > 32768) {
             input.setError("Too long for one message. Send it in parts.");
+            return;
+        }
+        Attachment file = attachment;
+        if (file != null && file.prompt(text).getBytes(StandardCharsets.UTF_8).length > 31500) {
+            input.setError("Shorten your message or remove the attachment.");
             return;
         }
         boolean chatOnly = chatOnlyDraft();
@@ -398,19 +443,26 @@ public class MainActivity extends Activity {
             return;
         }
         input.setText("");
-        submit(text, chatOnly);
+        if (file != null) stage(null);
+        submit(text, chatOnly, file);
     }
 
-    private void submit(String raw, boolean chatOnly) {
+    private void submit(String raw, boolean chatOnly, Attachment file) {
         if (pending) return;
         String text = raw.trim();
-        if (text.isEmpty()) return;
-        Msg message = new Msg(true, text);
+        if (text.isEmpty() && file == null) return;
+        Msg message = new Msg(true, text, file);
         messages.add(message);
         append(message);
         trim();
         save();
 
+        if (file != null && file.text.isEmpty() && text.isEmpty()) {
+            finishReply(generation, file.hasImage()
+                    ? "I can show the image, but I can’t see its contents. Describe it in text."
+                    : "Only file information is available. Try a text file or a PDF with selectable text.");
+            return;
+        }
         if (!chatOnly && (text.equalsIgnoreCase("/new") || text.equalsIgnoreCase("Start a new chat"))) {
             finishReply(generation, "New chat. Your saved notes and reminders stay.");
             return;
@@ -422,12 +474,12 @@ public class MainActivity extends Activity {
             if (!older.user) {
                 if (older.text.equals("New chat. Your saved notes and reminders stay.")) break;
                 previousAssistant = older.text;
-                if (i > 0 && messages.get(i - 1).user) previousUser = messages.get(i - 1).text;
+                if (i > 0 && messages.get(i - 1).user) previousUser = messages.get(i - 1).prompt();
                 break;
             }
         }
         if (chatOnly) {
-            request(text, previousUser, previousAssistant, true);
+            request(message.prompt(), previousUser, previousAssistant, true);
             return;
         }
         String personal = Personal.reply(getApplicationContext(), text);
@@ -478,13 +530,84 @@ public class MainActivity extends Activity {
         if (result != RESULT_OK || data == null || data.getData() == null || pending) return;
         Uri uri = data.getData();
         if (!"content".equals(uri.getScheme())) return;
-        if (request == 1) importModel(uri, null);
+        if (request == PICK_FILE) readAttachment(uri);
+        else if (request == 1) importModel(uri, null);
         else if (request == 2) importVoice(uri, null);
+    }
+
+    static Intent filePicker() {
+        return new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
+                .setType("*/*").putExtra(Intent.EXTRA_LOCAL_ONLY, true)
+                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+    }
+
+    private void chooseFile() {
+        if (pending) return;
+        try {
+            startActivityForResult(filePicker(), PICK_FILE);
+        } catch (android.content.ActivityNotFoundException unavailable) {
+            Toast.makeText(this, "File picker unavailable.", Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    private void readAttachment(Uri uri) {
+        loadingFile = true;
+        Attachment[] loaded = new Attachment[1];
+        startWork("Reading on this phone…", () -> {
+            loaded[0] = Attachment.read(getContentResolver(), uri, getFilesDir(),
+                    (bytes, p, n, rate) -> previewTranscript(bytes));
+            return null;
+        }, ignored -> {
+            pending = false;
+            setBusy(null);
+            if (loaded[0] != null) stage(loaded[0]);
+            else Toast.makeText(this, "Can’t attach file. Check the format, space and voice models.",
+                    Toast.LENGTH_LONG).show();
+        });
+    }
+
+    void stage(Attachment file) {
+        attachment = file;
+        attachmentBar.setVisibility(file == null ? View.GONE : View.VISIBLE);
+        fileLabel.setText(file == null ? "" : file.name + "\n" + file.info);
+        showThumb(fileLabel, file, 40);
+    }
+
+    private void showThumb(TextView label, Attachment file, int edge) {
+        android.graphics.Bitmap bitmap = file == null ? null : file.thumbnail();
+        Drawable preview = null;
+        if (bitmap != null) {
+            preview = new android.graphics.drawable.BitmapDrawable(getResources(), bitmap);
+            float scale = dp(edge) / (float) Math.max(bitmap.getWidth(), bitmap.getHeight());
+            preview.setBounds(0, 0, Math.max(1, Math.round(bitmap.getWidth() * scale)),
+                    Math.max(1, Math.round(bitmap.getHeight() * scale)));
+        }
+        label.setCompoundDrawablePadding(dp(8));
+        if (edge > 40) label.setCompoundDrawables(null, preview, null, null);
+        else label.setCompoundDrawablesRelative(preview, null, null, null);
+    }
+
+    private void inspectFile(Attachment file) {
+        if (file == null) return;
+        AlertDialog.Builder dialog = new AlertDialog.Builder(this).setTitle(file.name)
+                .setPositiveButton("Close", null);
+        android.graphics.Bitmap picture = file.thumbnail();
+        if (picture != null) {
+            android.widget.ImageView image = new android.widget.ImageView(this);
+            image.setAdjustViewBounds(true);
+            image.setImageBitmap(picture);
+            image.setPadding(dp(16), dp(8), dp(16), dp(8));
+            dialog.setView(image);
+        }
+        AlertDialog opened = dialog.setMessage(file.info + (file.text.isEmpty() ? "" : "\n\n" + file.text)).show();
+        TextView text = opened.findViewById(android.R.id.message);
+        if (text != null) text.setTextIsSelectable(true);
     }
 
     private void resetMic() {
         recording = null;
         voiceBusy = false;
+        editor.setVisibility(View.VISIBLE);
         input.setVisibility(View.VISIBLE);
         wave.setVisibility(View.GONE);
         wave.reset();
@@ -579,7 +702,7 @@ public class MainActivity extends Activity {
             return;
         }
         if (pending) {
-            Toast.makeText(this, voiceBusy ? "Transcribing… Tap ■ to cancel." : "Wait for model verification.",
+            Toast.makeText(this, voiceBusy || loadingFile ? "Tap ■ to cancel." : "Wait for model verification.",
                     Toast.LENGTH_SHORT).show();
             return;
         }
@@ -605,11 +728,9 @@ public class MainActivity extends Activity {
         }
         Voice session = new Voice();
         showRecording(session);
-        startWork("Tap mic to send · ■ to edit · 60s max", () -> {
-            short[] pcm = session.record((level, elapsed) ->
-                    runOnUiThread(() -> meter(session, level, elapsed)));
-            if (pcm == null) return null;
-            runOnUiThread(() -> {
+        startWork("Tap mic to send · ■ to edit", () -> {
+            String spoken = session.record(getFilesDir(), (level, elapsed) ->
+                    runOnUiThread(() -> meter(session, level, elapsed)), () -> runOnUiThread(() -> {
                 if (recording != session) return;
                 recording = null;
                 drawMic();
@@ -621,10 +742,17 @@ public class MainActivity extends Activity {
                 discard.setVisibility(View.GONE);
                 sendView.setContentDescription("Cancel transcription");
                 ((TextView) pendingRow.getChildAt(0)).setText("Transcribing offline…");
-            });
-            return LocalModel.transcript(getFilesDir(), pcm, (bytes, p, n, rate) ->
-                    previewTranscript(session, bytes));
-        }, text -> completeVoice(session, text, spoken -> submit(spoken, true)));
+            }), (bytes, p, n, rate) -> previewTranscript(bytes));
+            if (spoken != null && !session.draft) {
+                String prompt = LocalModel.prompt("", "", spoken);
+                session.tooLong = prompt.getBytes(StandardCharsets.UTF_8).length > 32768;
+                if (!session.tooLong && prompt.length() > 1700) {
+                    int tokens = LocalModel.chatTokens(LocalModel.weights(getFilesDir()), new String[]{prompt});
+                    session.tooLong = tokens < 0 || tokens > 7100;
+                }
+            }
+            return spoken;
+        }, text -> completeVoice(session, text, spoken -> submit(spoken, true, null)));
     }
 
     void showRecording(Voice session) {
@@ -633,6 +761,7 @@ public class MainActivity extends Activity {
         recording = session;
         voiceBusy = true;
         wave.reset();
+        editor.setVisibility(View.GONE);
         input.setVisibility(View.GONE);
         wave.setVisibility(View.VISIBLE);
         discard.setVisibility(View.VISIBLE);
@@ -649,13 +778,13 @@ public class MainActivity extends Activity {
         micView.setColorFilter(Color.rgb(255, 98 + (int) (95 * level), 99 + (int) (55 * level)));
     }
 
-    private void previewTranscript(Voice session, byte[] bytes) {
+    private void previewTranscript(byte[] bytes) {
         Thread source = Thread.currentThread();
         String text = new String(bytes, StandardCharsets.UTF_8);
         runOnUiThread(() -> {
-            if (worker != source || !voiceBusy || pendingRow == null) return;
+            if (worker != source || (!voiceBusy && !loadingFile) || pendingRow == null) return;
             boolean follow = !scroller.canScrollVertically(1);
-            ((TextView) pendingRow.getChildAt(0)).setText((session.draft ? "Draft: " : "Sending: ") + text);
+            ((TextView) pendingRow.getChildAt(0)).setText("Transcribing: " + text);
             if (follow) scrollDown();
         });
     }
@@ -665,10 +794,10 @@ public class MainActivity extends Activity {
         pending = false;
         setBusy(null);
         if (text == null || text.trim().isEmpty()) {
-            Toast.makeText(this, "Couldn’t hear that. Try again.", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, "No complete transcript. Check sound and storage.", Toast.LENGTH_SHORT).show();
             return;
         }
-        if (!session.draft) {
+        if (!session.draft && !session.tooLong) {
             sendChat.accept(text);
             return;
         }
@@ -677,6 +806,7 @@ public class MainActivity extends Activity {
         voiceDraft = true;
         input.setSelection(input.length());
         input.requestFocus();
+        if (session.tooLong) input.setError("Transcript exceeds one chat turn. Send it in parts.");
     }
 
     private void importVoice(Uri uri, File stage) {
@@ -802,13 +932,19 @@ public class MainActivity extends Activity {
         boolean busy = label != null;
         if (!busy) partial = null;
         boolean replying = partial != null;
-        if (!busy) resetMic();
+        if (!busy) {
+            loadingFile = false;
+            resetMic();
+        }
+        plus.setEnabled(!busy);
+        plus.setAlpha(busy ? 0.45f : 1f);
         input.setEnabled(!voiceBusy);
-        sendView.setKeepScreenOn(replying || voiceBusy);
-        setReplying(replying || voiceBusy);
+        sendView.setKeepScreenOn(replying || voiceBusy || loadingFile);
+        setReplying(replying || voiceBusy || loadingFile);
+        if (loadingFile) sendView.setContentDescription("Cancel attachment");
         if (voiceBusy) sendView.setContentDescription("Stop and edit transcript");
         if (!busy) updateStats();
-        sendView.setEnabled(!busy || replying || voiceBusy);
+        sendView.setEnabled(!busy || replying || voiceBusy || loadingFile);
         sendView.setAlpha(sendView.isEnabled() ? 1f : 0.4f);
         if (busy) {
             pendingRow = row(label, false);
@@ -826,10 +962,21 @@ public class MainActivity extends Activity {
     }
 
     private void append(Msg message) {
-        messageBox.addView(row(message.text, message.user));
+        messageBox.addView(messageRow(message));
         while (messageBox.getChildCount() > MAX_MESSAGES) messageBox.removeViewAt(0);
         updateEmpty();
         if (message.user) scrollDown();
+    }
+
+    private LinearLayout messageRow(Msg message) {
+        Attachment file = message.file;
+        if (file == null) return row(message.text, message.user);
+        LinearLayout line = row(file.name + "\n" + file.info +
+                (message.text.isEmpty() ? "" : "\n\n" + message.text), true);
+        TextView bubble = (TextView) line.getChildAt(0);
+        showThumb(bubble, file, 164);
+        bubble.setOnClickListener(v -> inspectFile(file));
+        return line;
     }
 
     private LinearLayout row(String text, boolean user) {
@@ -915,6 +1062,7 @@ public class MainActivity extends Activity {
 
     private void clearChat() {
         cancelWork();
+        stage(null);
         messages.clear();
         promptTokens = replyTokens = 0;
         tokenRate = 0;
@@ -941,7 +1089,7 @@ public class MainActivity extends Activity {
         File model = LocalModel.weights(getFilesDir());
         boolean ready = model.isFile();
         String[] saved = new String[messages.size()];
-        for (int i = 0; i < saved.length; i++) saved[i] = messages.get(i).text;
+        for (int i = 0; i < saved.length; i++) saved[i] = messages.get(i).prompt();
         String details = (ready ? "Offline · 1.13 GB · Text" : "Tap Add model to import LFM3.")
                 + "\nLFM3 Audio 2B · " + (LocalModel.voiceReady(getFilesDir()) ? "Offline · 1.27 GB" : "Tap the mic to import")
                 + "\n\n" + usage.getText() + "\n"

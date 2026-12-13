@@ -75,6 +75,14 @@ public final class ParityTest extends Instrumentation {
                 throw new AssertionError("Silence or oversized input accepted");
             hear(dir, "en", "brown fox", result);
             hear(dir, "de", "fahrrad", result);
+            AttachmentTest.run(app, getContext().getAssets());
+            result.putBoolean("attachments", true);
+            ByteBuffer raw = ByteBuffer.wrap(asset("en.raw")).order(ByteOrder.LITTLE_ENDIAN);
+            short[] pcm = new short[raw.remaining() / 2];
+            raw.asShortBuffer().get(pcm);
+            long began = SystemClock.elapsedRealtime();
+            LongVoiceTest.run(dir, pcm);
+            result.putLong("long_voice_ms", SystemClock.elapsedRealtime() - began);
             if (cases) {
                 JSONArray prompts = new JSONArray(new String(asset("cases.json"), "UTF-8"));
                 for (int i = 0; i < prompts.length(); i++) {

@@ -42,7 +42,8 @@ final class Agent {
             case "what can you do":
             case "help":
                 return "I can chat offline, read the battery and open Brave, Signal, WhatsApp, " +
-                        "App Store, F-Droid or Tarkh. Tap the mic to record and again to send. Use ■ for a draft. Type “Remember this: tea”, " +
+                        "App Store, F-Droid or Tarkh. Tap the mic to record and again to send. Use ■ for a draft. " +
+                        "Tap + for text, PDF text, offline audio or image previews. Type “Remember this: tea”, " +
                         "“Recall: tea” or “/remind 10 Check the oven”. Voice drafts are chat only.";
             default:
                 return chat(app, user, answer, input, preview);

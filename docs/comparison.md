@@ -2,6 +2,8 @@
 
 **Keep LFM3 as the baseline, not as a declared winner.** Pocket Agent and the Pi use the same 1,132,208,000-byte AtomicChat LFM3 1.7B Uncensored AD-Q4_K_M file. The S21 also has matching LiquidAI LFM3 Audio 2B Q4_K_M weights and projector, copied over the local link. [Sources and digests](../SOURCES.md#models).
 
+**0.9 update:** The comparison below describes the earlier 0.6 run. The S21 no longer ends a recording at 60 seconds. It transcribes in [short windows after capture](../app/README.md#voice-notes-and-reminders). The [reviewed Pi revision](https://github.com/eminogrande/agent-emin-de/tree/1eaf1b9ef37e8d767b5c16bb2f583705db313536) changed WhatsApp voice topics, recaps, paging and paused check-ins. Those routes and its extra multi-turn replay are Pi-specific. The shared prompt and 18-case file are unchanged.
+
 ## What is shared
 
 The public [agent revision](https://github.com/eminogrande/agent-emin-de/tree/6ac27b253f0b6676acb6ca6d695bdf70693a022b) matched the deployed Pi checkout when tested. [Shared rules](../app/README.md#shared-behavior) include language, conversational facts, no filler and honest access limits. They are reviewed at release time, not synchronized while you chat. Corrections must be approved and generalized upstream. No chat, notes, audio, private feedback or owner settings travel between agents. We did not change the live Pi services.

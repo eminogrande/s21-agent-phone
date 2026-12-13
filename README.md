@@ -1,6 +1,6 @@
 # S21 Agent Phone
 
-**[2026-12-13 · S21 snapshot 6](https://github.com/eminogrande/s21-agent-phone/releases/tag/s21-2026.12.13.6)** · [Change history](CHANGELOG.md) · [Download inventory and SHA-256](SOURCES.md) · [Full recovery timeline](docs/bring-up.md) · [App instructions](app/README.md)
+**[2026-12-13 · S21 snapshot 7](https://github.com/eminogrande/s21-agent-phone/releases/tag/s21-2026.12.13.7)** · [Change history](CHANGELOG.md) · [Download inventory and SHA-256](SOURCES.md) · [Full recovery timeline](docs/bring-up.md) · [App instructions](app/README.md)
 
 A Samsung Galaxy S21 5G now boots RestlessOS and runs a local chat assistant. **Keep the working installation.** This is not a flashable ROM or an official GrapheneOS or RestlessOS release. Installing Pocket Agent requires no reset, root, firmware changes or bootloader operations.
 
@@ -13,18 +13,22 @@ A Samsung Galaxy S21 5G now boots RestlessOS and runs a local chat assistant. **
 | Boot | `sys.boot_completed=1`; reason `reboot,factory_reset`; running kernel `5.4.242-Hari-v5.2-AOSP-GSI`. OrangeFox was used earlier. The last recovery write was the October 6 Lineage 23.2 o1s recovery, **not** the LineageOS system. |
 | Home | Launcher3 is still the default. Tap the model name → **Home app settings** to choose Pocket Agent or switch back. No always-running AI service or boot receiver. |
 | Browser | Brave 1.101.63 ARM64 launched to its welcome screen. Android now routes HTTPS links to Brave. Vanadium WebView was present but no browser handled links before installation. |
-| Store | Restored the bundled GrapheneOS App Store 36 after 37 repeatedly crashed. See incident below. F-Droid 2.0.3 is also installed. |
+| Store | App Store 37 is installed again; its earlier startup crash has not been retested. See below. F-Droid 2.0.3 is also installed. |
 | Messaging | Signal 8.38.5 and WhatsApp 2.26.49.75 installed from their publishers. Launcher entries work; sign in or link accounts on the handset. The existing system Messaging update (19 over 16) was left untouched. |
-| Pocket Agent | **0.8** updated in place. 🤔 launcher and splash, offline voice chat, private notes, reminders and reviewed Pi chat rules. Optional microphone and notification permissions; no network permission. Locally debug-signed development APK, not a production signing channel. |
+| Pocket Agent | **0.9** updated in place. 🤔 launcher, local attachments, longer offline dictation, private notes, reminders and reviewed Pi chat rules. Optional microphone and notification permissions; no network permission. Locally debug-signed development APK, not a production signing channel. |
 | Offline model | LFM3 1.7B Uncensored AD-Q4_K_M verified and imported into Pocket Agent private storage. Loaded on demand, released after the answer. No Pi, Google account or cloud needed. |
 | Dictation | LiquidAI LFM3 Audio 2B Q4_K_M and matching projector, verified from the Pi over the local link. No model download over the internet. |
 | Alternative | Original Tarkh 1.3.1 kept separate. LFM3 1.7B, Nanbeige 4.3 3B and its DFlash2 pack verified in Tarkh’s model folder. No Qwen download or switch. |
 
 ## Try it
 
-**Voice in 0.8:** tap the mic to start. If asked, choose **Continue**, grant access in Android and tap the mic again. The text field becomes a live waveform and timer. The mic pulses with your voice.
+**Attachments:** tap **+** inside the field, at the bottom right even as you type more lines. The mic stays on the left and Send on the right. Choose one local file. Tap its card to check the content, **×** to remove it or the triangle to send it with an optional question. Picking a new file replaces the card, not your typed draft.
 
-- **Red mic again:** finish and send the transcription to local chat. At 60 seconds it finishes automatically. Existing typed text stays in the editor.
+The model can read text, selectable PDF text and offline audio transcripts. Long files show a labeled excerpt. Pictures get a thumbnail, **not visual analysis**. Other formats may only show file information. Nothing is uploaded. [Formats, limits and privacy](app/README.md#attachments).
+
+**Voice in 0.9:** tap the mic to start. If asked, choose **Continue**, grant access in Android and tap the mic again. The text field becomes a live waveform and timer. The mic pulses with your voice.
+
+- **Red mic again:** finish and send the transcription to local chat. The old 60-second timer is gone. Keep Pocket Agent in front. Temporary audio uses about 115 MB per hour of free storage; power, storage and Android still limit a session. A transcript that won’t fit one chat turn stays editable instead. Existing typed text is preserved.
 - **■ while recording:** stop and put the transcription into the editor **without sending**. **×** discards a recording.
 - **While transcribing:** words appear progressively after recording ends. Press **■** now to cancel. Leaving the screen also cancels. No partial result is sent, and voice cannot trigger commands.
 
@@ -44,6 +48,9 @@ For a new install, follow the [app instructions](app/README.md) and use the [mod
 
 ### What was verified
 
+- **0.9 on the S21:** the **+** stayed inside the field at the lower right for one and three lines. Attachment removal preserved the draft. The system picker resolved; a private test provider supplied UTF-8, an unknown binary, a PNG, a selectable PDF and stereo WAV and M4A speech. Thumbnail, text, metadata fallback, audio key phrases and snapshot round trips passed. No personal files were opened.
+- An over-72-second synthetic take passed multi-window transcription and cumulative preview checks. The long-take and silence test took 73.181 s. Short English and German samples produced 10 and 13 previews in 3.750 s and 4.368 s. All 18 fictional cases returned answers, not necessarily correct. A separate host test with a stand-in recognizer checked sample continuity for 57,616,017 samples (over one hour), cancellation and failure, **not** hour-long speech quality. Cold start: 236 ms; sampled PSS: 35,793 KiB. The phone was locked. Try the real picker, a live recording beyond a minute and keyboard gestures after unlocking.
+
 - **0.8 on the S21:** synthetic microphone levels changed the bars and mic. Simulated controls exercised send-to-test-recipient, draft, discard and typed-text preservation. Real model transcription of synthesized English and German speech streamed 10 and 13 UTF-8 previews respectively, matching the final text (3.754 s and 4.124 s). All 18 fictional chat scenarios returned answers; that is not a correctness score. Adaptive, themed and launch icon references passed. One cold start took 250 ms; PSS was 38,025 KiB after two seconds. Permission was already granted, but no ambient audio was captured. Live recording, appearance in the launcher and launch animation need an unlocked visual check.
 
 - **0.7 on the S21:** reproduced the disabled but undimmed 0.6 mic during a simulated reply. In 0.7, down/up events dispatched through the composer opened the expected dialogs at idle and during a simulated reply. Both were cancelled. Synthetic audio inference passed; actual microphone capture still needs permission and a live test. No settings changed.
@@ -62,7 +69,7 @@ For a new install, follow the [app instructions](app/README.md) and use the [mod
 
 ### Store crash and repair
 
-The updated store failed before showing its main screen. Reproduced a null-value exception in `PackageState` at startup. Versions 36 and 37 both matched the publisher’s APK hashes and signing certificate. Removed **only** the version 37 system-app update, requesting data retention. Preferences may still have reset. Bundled 36 cold-started and remained alive. **Skip 37 on this build** and retest a newer signed release. The precise null field is not proven. No global updates were disabled. This incident was separate from F-Droid and the missing browser.
+The updated store failed before showing its main screen. Reproduced a null-value exception in `PackageState` at startup. Versions 36 and 37 both matched the publisher’s APK hashes and signing certificate. Removed **only** the version 37 system-app update, requesting data retention. Preferences may still have reset. Bundled 36 cold-started and remained alive. At the 0.9 check, version 37 was installed again with the same publisher digest. We did not establish how it returned, launch it again or change the store during this iteration. Do not assume the earlier crash is fixed. The precise null field is not proven. No global updates were disabled. This incident was separate from F-Droid and the missing browser.
 
 ## Release practice
 
