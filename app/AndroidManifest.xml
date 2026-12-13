@@ -1,5 +1,5 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="de.emin.agentphone" android:versionCode="7" android:versionName="0.7">
+    package="de.emin.agentphone" android:versionCode="8" android:versionName="0.8">
     <uses-sdk android:minSdkVersion="29" android:targetSdkVersion="36" />
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
@@ -13,7 +13,8 @@
     </queries>
     <application android:label="Pocket Agent" android:allowBackup="false"
         android:usesCleartextTraffic="false" android:extractNativeLibs="false"
-        android:theme="@android:style/Theme.Material.NoActionBar">
+        android:icon="@mipmap/thinking" android:roundIcon="@mipmap/thinking"
+        android:theme="@style/PocketTheme">
         <receiver android:name=".Reminder" android:exported="false" />
         <activity android:name=".MainActivity" android:exported="true"
             android:launchMode="singleTask" android:windowSoftInputMode="adjustResize">

@@ -16,7 +16,11 @@ say -v Anna -o "$tmp/de.aiff" 'Mein Fahrrad ist blau. Wie spät ist es?'
 for lang in en de; do
     ffmpeg -hide_banner -loglevel error -i "$tmp/$lang.aiff" -ar 16000 -ac 1 -f s16le "$tmp/assets/$lang.raw"
 done
-javac --release 8 -encoding UTF-8 -cp "$platform" -d "$tmp/target" app/src/de/emin/agentphone/*.java
+aapt2 compile --dir app/res -o "$tmp/resources.zip"
+aapt2 link -I "$platform" --manifest app/AndroidManifest.xml --java "$tmp/gen" \
+    -o "$tmp/base.apk" "$tmp/resources.zip"
+javac --release 8 -encoding UTF-8 -cp "$platform" -d "$tmp/target" \
+    "$tmp/gen/de/emin/agentphone/R.java" app/src/de/emin/agentphone/*.java
 javac --release 8 -encoding UTF-8 -cp "$platform:$tmp/target" -d "$tmp/classes" app/test/{ComposerTest,PersonalTest,ParityTest}.java
 jar cf "$tmp/tests.jar" -C "$tmp/classes" .
 d8 --min-api 29 --lib "$platform" --classpath "$tmp/target" --output "$tmp/dex" "$tmp/tests.jar"

@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!--
+      Dark window chrome: near-black surfaces, light icons on the system bars,
+      and adjustResize so the composer stays above the keyboard.
+      The Android 12+ splash theme inherits the same window defaults.
+    -->
+    <style name="PocketBase" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:windowActionBar">false</item>
+        <item name="android:windowBackground">@drawable/pocket_launch</item>
+        <item name="android:colorBackground">@color/pocket_background</item>
+        <item name="android:colorBackgroundFloating">@color/pocket_surface</item>
+        <item name="android:colorAccent">@color/thinking_face</item>
+        <item name="android:statusBarColor">@color/pocket_background</item>
+        <item name="android:navigationBarColor">@color/pocket_background</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
+        <item name="android:enforceStatusBarContrast">false</item>
+        <item name="android:enforceNavigationBarContrast">false</item>
+        <item name="android:windowSoftInputMode">adjustResize</item>
+    </style>
+    <style name="PocketTheme" parent="@style/PocketBase" />
+</resources>

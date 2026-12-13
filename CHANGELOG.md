@@ -2,6 +2,15 @@
 
 The release number identifies the whole phone snapshot. Pocket Agent has its own version. Dates are local project dates; older work below was documented retrospectively.
 
+## s21-2026.12.13.6 — Pocket Agent 0.8: reactive dictation and a thinking face
+
+- The composer now shows a rolling waveform, recording time and a pulsing microphone based on measured audio. Tap the red mic again to finish and send to local chat; reaching 60 seconds also sends. Tap ■ while recording to edit instead, or × to discard. Automatic send preserves any typed draft and cannot start tools.
+- Transcription appears progressively **after capture**, not while speaking. Only a complete result can be submitted. Cancelling, switching away or failing to transcribe does not submit a preview. No extra service or permission.
+- Added an original 🤔 vector for the adaptive, round and themed icons, Android launch screen, chat header and model dialog, plus a monochrome reminder icon. No external artwork or new model downloads.
+- Reviewed the deployed Pi revision. Its WhatsApp check-ins and diary routing are separate; shared text rules and test prompts were unchanged. Updated the revision pin.
+- The S21 returned answers for all 18 fictional cases. Synthetic speech produced 10 English and 13 German previews matching the final transcripts. The temporary test package was removed and the installed APK hash verified.
+- S21 instrumentation checked a silent and a loud synthetic input, mic reaction, waveform visibility, send versus edit routing with a test recipient, discard, preservation of typed text, icon resources and the splash theme. Live capture, launcher appearance and owner interaction still need an unlocked handset. The earlier draft-only workflow is available via ■. To roll back the app, rebuild 0.7 with a higher version code and the same signer rather than clearing data.
+
 ## s21-2026.12.13.5 — Pocket Agent 0.7: make microphone taps visible
 
 - Reproduced a dead button during a simulated reply on the S21: 0.6 disabled the mic at full opacity. At idle it had a click listener and was enabled. Audio files were ready, but Android microphone permission was off. The exact state during the reported tap is unknown.

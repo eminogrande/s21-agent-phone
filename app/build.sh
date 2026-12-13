@@ -32,10 +32,13 @@ cmake --build build/arm64 --target agentchat -j 4
 tmp=$(mktemp -d "$PWD/build/apk.XXXXXXXX")
 trap 'rm -rf "$tmp"' EXIT
 mkdir -p "$tmp/classes" "$tmp/lib/arm64-v8a" "$tmp/assets"
-javac --release 8 -encoding UTF-8 -cp "$platform" -d "$tmp/classes" app/src/de/emin/agentphone/*.java
+aapt2 compile --dir app/res -o "$tmp/resources.zip"
+aapt2 link -I "$platform" --manifest app/AndroidManifest.xml --java "$tmp/gen" \
+    -o "$tmp/base.apk" "$tmp/resources.zip"
+javac --release 8 -encoding UTF-8 -cp "$platform" -d "$tmp/classes" \
+    "$tmp/gen/de/emin/agentphone/R.java" app/src/de/emin/agentphone/*.java
 jar cf "$tmp/app.jar" -C "$tmp/classes" .
 d8 --min-api 29 --lib "$platform" --output "$tmp" "$tmp/app.jar"
-aapt2 link -I "$platform" --manifest app/AndroidManifest.xml -o "$tmp/base.apk"
 cp build/ll/LICENSE "$tmp/assets/llama-license.txt"
 "$ndk"/toolchains/llvm/prebuilt/*/bin/llvm-strip -o "$tmp/lib/arm64-v8a/libagentchat.so" build/arm64/libagentchat.so
 (cd "$tmp" && zip -q -0 base.apk classes.dex lib/arm64-v8a/libagentchat.so assets/llama-license.txt)

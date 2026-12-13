@@ -36,7 +36,16 @@ public final class ParityTest extends Instrumentation {
         short[] pcm = new short[raw.remaining() / 2];
         raw.asShortBuffer().get(pcm);
         long start = SystemClock.elapsedRealtime();
-        String draft = LocalModel.transcript(dir, pcm);
+        java.util.List<String> frames = new java.util.ArrayList<>();
+        String draft = LocalModel.transcript(dir, pcm, (bytes, p, n, rate) ->
+                frames.add(new String(bytes, java.nio.charset.StandardCharsets.UTF_8)));
+        if (draft == null || frames.size() < 2 || !draft.equals(frames.get(frames.size() - 1).trim()))
+            throw new AssertionError("Missing final voice preview");
+        for (String frame : frames) {
+            if (!draft.startsWith(frame.trim()) || frame.contains("\uFFFD"))
+                throw new AssertionError("Broken transcript preview");
+        }
+        results.putInt(lang + "_frames", frames.size());
         results.putLong(lang + "_ms", SystemClock.elapsedRealtime() - start);
         if (draft == null || !draft.toLowerCase(Locale.ROOT).contains(expected))
             throw new AssertionError("Missing " + lang + " key phrase");

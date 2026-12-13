@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Pocket Agent surfaces: near-black with a hint of blue, matching the CLI. -->
+    <color name="pocket_background">#0E1116</color>
+    <color name="pocket_surface">#161B22</color>
+
+    <!-- Warm thinking-face emoji palette. -->
+    <color name="thinking_background">#0E1116</color>
+    <color name="thinking_face">#FFCC33</color>
+    <color name="thinking_skin">#F5BE2A</color>
+    <color name="thinking_line">#B0740E</color>
+    <color name="thinking_feature">#5A3B0A</color>
+</resources>

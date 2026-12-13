@@ -33,7 +33,7 @@ public final class ComposerTest extends Instrumentation {
         boolean passed = error == null;
         Bundle result = new Bundle();
         result.putBoolean("passed", passed);
-        result.putString("message", passed ? "Composer layout, Enter, icons and mic touch checks passed" : error);
+        result.putString("message", passed ? "Composer, reactive wave, send/edit, icons and mic touch checks passed" : error);
         if (!passed) result.putString("error", error);
         finish(passed ? Activity.RESULT_OK : Activity.RESULT_CANCELED, result);
     }
@@ -116,13 +116,18 @@ public final class ComposerTest extends Instrumentation {
         if (mic == null || mic.getHeight() != send.getHeight()) return "Mic missing or wrong size";
         if (inkProblem(mic) != null) return "Mic icon " + inkProblem(mic);
         if (input.length() == 0) {
-            activity.offerTranscript("Open Signal");
-            if (!activity.chatOnlyDraft() || !input.getText().toString().equals("Open Signal"))
-                return "Transcript not held for review";
-            input.append("!");
-            if (!activity.chatOnlyDraft()) return "Editing enabled voice commands";
-            input.setText("");
-            if (activity.chatOnlyDraft()) return "Clearing did not restore typed mode";
+            String error = recordingCheck(activity, root, input, mic, send);
+            if (error != null) return error;
+        }
+        Drawable icon = activity.getApplicationInfo().loadIcon(activity.getPackageManager());
+        if (!(icon instanceof android.graphics.drawable.AdaptiveIconDrawable)) return "Missing adaptive icon";
+        if (android.os.Build.VERSION.SDK_INT >= 33
+                && ((android.graphics.drawable.AdaptiveIconDrawable) icon).getMonochrome() == null)
+            return "Missing themed icon";
+        if (android.os.Build.VERSION.SDK_INT >= 31) {
+            android.util.TypedValue splash = new android.util.TypedValue();
+            if (!activity.getTheme().resolveAttribute(android.R.attr.windowSplashScreenAnimatedIcon, splash, true)
+                    || splash.resourceId != R.mipmap.thinking) return "Wrong launch icon";
         }
         String problem = inkProblem(send);
         if (problem != null) return "Send icon " + problem;
@@ -133,6 +138,57 @@ public final class ComposerTest extends Instrumentation {
         } finally { activity.setReplying(false); }
         return TextUtils.equals("Send message", send.getContentDescription()) ? null : "Send state did not return";
     }
+    private static String recordingCheck(MainActivity a, View root, EditText input,
+                                         ImageButton mic, ImageButton stop) {
+        VoiceWave wave = (VoiceWave) find(root, VoiceWave.class, null);
+        if (wave == null || wave.getVisibility() != View.GONE) return "Wave visible before recording";
+        Voice first = new Voice();
+        input.setText("Untouched");
+        a.showRecording(first);
+        if (wave.getVisibility() != View.VISIBLE || input.getVisibility() != View.GONE)
+            return "Recording must replace the editor";
+        int w = input.getWidth(), h = mic.getHeight();
+        wave.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY));
+        wave.layout(0, 0, w, h);
+        short[] pcm = new short[800];
+        a.meter(first, Voice.level(pcm, 0, 800), 50);
+        float quiet = mic.getScaleX();
+        Bitmap before = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+        wave.draw(new Canvas(before));
+        java.util.Arrays.fill(pcm, (short) 12000);
+        a.meter(first, Voice.level(pcm, 0, 800), 100);
+        Bitmap after = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+        wave.draw(new Canvas(after));
+        if (quiet != 1f || mic.getScaleX() <= quiet || before.sameAs(after)) return "No audio reaction";
+        before.recycle();
+        after.recycle();
+        java.util.List<String> sent = new java.util.ArrayList<>();
+        if (!mic.performClick()) return "No finish action";
+        first.finish(true); // The first tap wins.
+        a.completeVoice(first, "Open Signal", sent::add);
+        if (!sent.equals(java.util.Collections.singletonList("Open Signal"))
+                || !"Untouched".contentEquals(input.getText()) || a.chatOnlyDraft()
+                || wave.getVisibility() != View.GONE || mic.getScaleX() != 1f)
+            return "Voice send changed typed draft or failed";
+        Voice second = new Voice();
+        a.showRecording(second);
+        if (!stop.performClick()) return "No stop action";
+        second.finish(false);
+        a.completeVoice(second, "Open Signal", sent::add);
+        if (sent.size() != 1 || !a.chatOnlyDraft() || !"Untouched Open Signal".contentEquals(input.getText()))
+            return "Stop failed to create a chat-only draft";
+        input.append("!");
+        if (!a.chatOnlyDraft()) return "Editing enabled voice commands";
+        input.setText("");
+        if (a.chatOnlyDraft()) return "Clearing did not restore typed mode";
+        a.showRecording(new Voice());
+        View discard = find(root, TextView.class, "Discard recording");
+        if (discard == null || !discard.performClick() || wave.getVisibility() != View.GONE
+                || input.getVisibility() != View.VISIBLE || sent.size() != 1) return "Discard failed";
+        return null;
+    }
+
     private static View find(View view, Class<?> type, String description) {
         if (type.isInstance(view) && (description == null || TextUtils.equals(description, view.getContentDescription()))) return view;
         if (view instanceof ViewGroup) for (int i = 0; i < ((ViewGroup) view).getChildCount(); i++) {

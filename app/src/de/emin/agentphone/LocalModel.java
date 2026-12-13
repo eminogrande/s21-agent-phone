@@ -127,20 +127,24 @@ final class LocalModel {
         return Thread.currentThread().isInterrupted();
     }
 
-    static synchronized String transcript(File dir, short[] pcm) {
+    static String transcript(File dir, short[] pcm) {
+        return transcript(dir, pcm, null);
+    }
+
+    static synchronized String transcript(File dir, short[] pcm, Preview preview) {
         if (!voiceReady(dir) || cancelled() || pcm.length < 4800 || pcm.length > 60 * 16000) return null;
         // Suppress silence before loading the model. Noise can still produce mistakes.
         int audible = 0;
         for (short sample : pcm) if (Math.abs((int) sample) > 220) audible++;
         if (audible < 160) return null;
         System.loadLibrary("agentchat");
-        byte[] result = transcribe(audioFile(dir, AUDIO).getPath(), audioFile(dir, PROJECTOR).getPath(), pcm);
+        byte[] result = transcribe(audioFile(dir, AUDIO).getPath(), audioFile(dir, PROJECTOR).getPath(), pcm, preview);
         if (result == null || cancelled()) return null;
         String text = new String(result, StandardCharsets.UTF_8).trim();
         return text.isEmpty() || text.length() > 3500 ? null : text;
     }
 
-    static native byte[] transcribe(String model, String projector, short[] pcm);
+    private static native byte[] transcribe(String model, String projector, short[] pcm, Preview preview);
 
     static native byte[] generate(String path, byte[] prompt, int limit, Preview preview);
 }

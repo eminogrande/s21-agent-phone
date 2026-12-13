@@ -50,7 +50,7 @@ public final class Reminder extends BroadcastReceiver {
         NotificationManager nm = context.getSystemService(NotificationManager.class);
         if (nm.areNotificationsEnabled()) {
             Notification message = new Notification.Builder(context, CHANNEL)
-                    .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
+                    .setSmallIcon(R.drawable.thinking_mono)
                     .setContentTitle("Reminder #" + id)
                     .setContentText(text).setStyle(new Notification.BigTextStyle().bigText(text))
                     .setVisibility(Notification.VISIBILITY_PRIVATE).setAutoCancel(true).build();

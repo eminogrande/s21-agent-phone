@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Thinking face: gold disc, gaze up and to the left, one raised brow,
+  slanted frown, index finger along the jaw with the thumb under the chin.
+  Drawn at 108dp for the launch screen and the adaptive launcher foreground.
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- face -->
+    <path
+        android:fillColor="@color/thinking_face"
+        android:pathData="M10,46a43,43 0 1,0 86,0a43,43 0 1,0 -86,0z" />
+
+    <!-- eye whites -->
+    <path
+        android:fillColor="#FFF6E3"
+        android:pathData="M31.3,42a6.2,5.7 0 1,0 12.4,0a6.2,5.7 0 1,0 -12.4,0z" />
+    <path
+        android:fillColor="#FFF6E3"
+        android:pathData="M55.3,42a6.2,5.7 0 1,0 12.4,0a6.2,5.7 0 1,0 -12.4,0z" />
+
+    <!-- pupils pushed up and to the left -->
+    <path
+        android:fillColor="@color/thinking_feature"
+        android:pathData="M32.3,40.4a3.4,3.4 0 1,0 6.8,0a3.4,3.4 0 1,0 -6.8,0z" />
+    <path
+        android:fillColor="@color/thinking_feature"
+        android:pathData="M56.3,40.4a3.4,3.4 0 1,0 6.8,0a3.4,3.4 0 1,0 -6.8,0z" />
+
+    <!-- catchlights, upper left of each pupil -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M33.4,38.9a1.05,1.05 0 1,0 2.1,0a1.05,1.05 0 1,0 -2.1,0z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M57.4,38.9a1.05,1.05 0 1,0 2.1,0a1.05,1.05 0 1,0 -2.1,0z" />
+
+    <!-- flat left brow, raised right brow -->
+    <path
+        android:strokeColor="@color/thinking_feature"
+        android:strokeWidth="3.2"
+        android:strokeLineCap="round"
+        android:pathData="M27,29Q36,30 44,34" />
+    <path
+        android:strokeColor="@color/thinking_feature"
+        android:strokeWidth="3.2"
+        android:strokeLineCap="round"
+        android:pathData="M56,26Q63,17 74,24" />
+
+    <!-- slanted frown -->
+    <path
+        android:strokeColor="@color/thinking_feature"
+        android:strokeWidth="3.4"
+        android:strokeLineCap="round"
+        android:pathData="M32,58Q46,55 57,62" />
+
+    <!-- Raised index finger along the jaw. Thumb rests against the other cheek. -->
+    <path
+        android:fillColor="@color/thinking_skin"
+        android:strokeColor="@color/thinking_line"
+        android:strokeLineJoin="round"
+        android:strokeWidth="2.8"
+        android:pathData="M31,86L23,75C19,69 25,64 30,68L39,76L73,58C81,54 86,64 79,68L60,78L67,78C72,78 73,84 69,86C73,89 70,94 66,94C67,98 62,101 55,101L44,101C36,101 34,94 31,86Z" />
+    <path
+        android:strokeColor="@color/thinking_line"
+        android:strokeWidth="2.6"
+        android:strokeLineCap="round"
+        android:pathData="M59,78L52,79M69,86L54,87M66,94L55,94" />
+</vector>

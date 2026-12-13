@@ -49,6 +49,15 @@ llama_model_ptr load_model(JNIEnv *env, jstring path, bool vocabOnly) {
     return model;
 }
 
+jmethodID preview_method(JNIEnv *env, jobject preview) {
+    if (!preview) return nullptr;
+    jclass type = env->GetObjectClass(preview);
+    if (!type) return nullptr;
+    auto update = env->GetMethodID(type, "update", "([BIID)V");
+    env->DeleteLocalRef(type);
+    return update;
+}
+
 // Push one cumulative snapshot to the optional Java preview. A pending JNI
 // exception is left in place for the caller.
 bool emit_snapshot(JNIEnv *env, jobject preview, jmethodID update,
@@ -113,14 +122,8 @@ Java_de_emin_agentphone_LocalModel_generate(JNIEnv *env, jclass cls, jstring pat
         if (limit < 1 || limit > 1024) return nullptr;
         auto cancelled = env->GetStaticMethodID(cls, "cancelled", "()Z");
         if (!cancelled || env->CallStaticBooleanMethod(cls, cancelled)) return nullptr;
-        jmethodID update = nullptr;
-        if (preview) {
-            jclass previewClass = env->GetObjectClass(preview);
-            if (!previewClass) return nullptr;
-            update = env->GetMethodID(previewClass, "update", "([BIID)V");
-            env->DeleteLocalRef(previewClass);
-            if (!update) return nullptr;
-        }
+        const auto update = preview_method(env, preview);
+        if (preview && !update) return nullptr;
         auto model = load_model(env, path, false);
         if (!model) return nullptr;
         const auto *vocab = llama_model_get_vocab(model.get());
@@ -209,9 +212,11 @@ Java_de_emin_agentphone_LocalModel_generate(JNIEnv *env, jclass cls, jstring pat
 // null on cancellation or failure, never a partial transcript.
 extern "C" JNIEXPORT jbyteArray JNICALL
 Java_de_emin_agentphone_LocalModel_transcribe(JNIEnv *env, jclass cls, jstring model_path,
-                                              jstring projector_path, jshortArray pcm) {
+                                              jstring projector_path, jshortArray pcm, jobject preview) {
     try {
         if (!model_path || !projector_path) return nullptr;
+        const auto update = preview_method(env, preview);
+        if (preview && !update) return nullptr;
         const jsize samples = pcm ? env->GetArrayLength(pcm) : 0;
         if (samples < 1) {
             env->ThrowNew(env->FindClass("java/lang/IllegalArgumentException"), "No audio");
@@ -274,6 +279,7 @@ Java_de_emin_agentphone_LocalModel_transcribe(JNIEnv *env, jclass cls, jstring m
         llama_sampler_chain_add(sampler.get(), llama_sampler_init_greedy());
         std::string response;
         bool finished = false;
+        size_t sent = 0;
         for (int produced = 0; produced < 512; ++produced) {
             if (env->CallStaticBooleanMethod(cls, cancelled)) return nullptr;
             const llama_token next = llama_sampler_sample(sampler.get(), ctx.get(), -1);
@@ -286,6 +292,7 @@ Java_de_emin_agentphone_LocalModel_transcribe(JNIEnv *env, jclass cls, jstring m
             const int n = llama_token_to_piece(vocab, next, piece, sizeof(piece), 0, false);
             if (n < 0) return nullptr;
             response.append(piece, n);
+            if (!emit_snapshot(env, preview, update, response, sent, 0, produced + 1, 0)) return nullptr;
             if (past >= 4096) return nullptr;
             llama_batch_ext_clear(batch.get());
             int pos = static_cast<int>(past++);

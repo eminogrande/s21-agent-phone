@@ -64,6 +64,8 @@ public class MainActivity extends Activity {
     private TextView emptyView, clearView, modelTitle, usage, speed;
     private ImageButton sendView, micView;
     private Voice recording;
+    private VoiceWave wave;
+    private TextView discard;
     private boolean voiceDraft, voiceBusy;
     private static final int MIC_PERMISSION = 4, NOTIFY_PERMISSION = 5;
     private ProgressBar contextBar;
@@ -147,6 +149,10 @@ public class MainActivity extends Activity {
         titles.setOrientation(LinearLayout.VERTICAL);
         modelTitle = makeText("", 19, TEXT);
         modelTitle.setTypeface(Typeface.DEFAULT_BOLD);
+        Drawable face = getDrawable(R.drawable.thinking_emoji);
+        face.setBounds(0, 0, dp(25), dp(25));
+        modelTitle.setCompoundDrawablesRelative(face, null, null, null);
+        modelTitle.setCompoundDrawablePadding(dp(5));
         titles.addView(modelTitle);
         usage = makeText("", 12, MUTED);
         titles.addView(usage);
@@ -250,19 +256,29 @@ public class MainActivity extends Activity {
         micView = new ImageButton(this);
         micView.setBackground(ripple(SURFACE, 48));
         micView.setColorFilter(ACCENT);
-        resetMic();
+        drawMic();
         micView.setOnClickListener(v -> onMic());
         LinearLayout.LayoutParams micParams = new LinearLayout.LayoutParams(size, size);
         micParams.setMarginEnd(dp(6));
         compose.addView(micView, micParams);
         compose.addView(input, new LinearLayout.LayoutParams(0, -2, 1f));
+        wave = new VoiceWave(this);
+        wave.setVisibility(View.GONE);
+        compose.addView(wave, new LinearLayout.LayoutParams(0, size, 1f));
+        discard = action("×", "Discard recording");
+        discard.setTextSize(24);
+        discard.setGravity(Gravity.CENTER);
+        discard.setOnClickListener(v -> cancelWork());
+        discard.setVisibility(View.GONE);
+        compose.addView(discard, new LinearLayout.LayoutParams(size, size));
         sendView = new ImageButton(this);
         sendView.setBackground(ripple(ACCENT, 48));
         int inset = (size - dp(24)) / 2;
         sendView.setPadding(inset, inset, inset, inset);
         setReplying(false);
         sendView.setOnClickListener(v -> {
-            if (voiceBusy) cancelWork();
+            if (recording != null) recording.finish(true);
+            else if (voiceBusy) cancelWork();
             else if (partial != null) stopReply();
             else sendInput();
         });
@@ -469,6 +485,13 @@ public class MainActivity extends Activity {
     private void resetMic() {
         recording = null;
         voiceBusy = false;
+        input.setVisibility(View.VISIBLE);
+        wave.setVisibility(View.GONE);
+        wave.reset();
+        discard.setVisibility(View.GONE);
+        micView.setColorFilter(ACCENT);
+        micView.setScaleX(1);
+        micView.setScaleY(1);
         drawMic();
     }
 
@@ -539,8 +562,7 @@ public class MainActivity extends Activity {
 
     private void onMic() {
         if (recording != null) {
-            recording.finish = true;
-            micView.setContentDescription("Finishing recording");
+            recording.finish(false);
             return;
         }
         if (partial != null) {
@@ -582,43 +604,79 @@ public class MainActivity extends Activity {
             return;
         }
         Voice session = new Voice();
-        recording = session;
-        voiceBusy = true;
-        Path check = new Path();
-        check.moveTo(2, 13);
-        check.lineTo(4, 11);
-        check.lineTo(9, 16);
-        check.lineTo(20, 5);
-        check.lineTo(22, 7);
-        check.lineTo(9, 20);
-        check.close();
-        voiceIcon(check, "Finish recording");
-        startWork("Listening · tap ✓ to finish · 60s max", () -> {
-            short[] pcm = session.record();
+        showRecording(session);
+        startWork("Tap mic to send · ■ to edit · 60s max", () -> {
+            short[] pcm = session.record((level, elapsed) ->
+                    runOnUiThread(() -> meter(session, level, elapsed)));
             if (pcm == null) return null;
             runOnUiThread(() -> {
                 if (recording != session) return;
                 recording = null;
                 drawMic();
                 micView.setContentDescription("Transcribing offline");
+                micView.setColorFilter(ACCENT);
+                micView.setScaleX(1);
+                micView.setScaleY(1);
+                wave.transcribing();
+                discard.setVisibility(View.GONE);
+                sendView.setContentDescription("Cancel transcription");
                 ((TextView) pendingRow.getChildAt(0)).setText("Transcribing offline…");
             });
-            return LocalModel.transcript(getFilesDir(), pcm);
-        }, this::offerTranscript);
+            return LocalModel.transcript(getFilesDir(), pcm, (bytes, p, n, rate) ->
+                    previewTranscript(session, bytes));
+        }, text -> completeVoice(session, text, spoken -> submit(spoken, true)));
     }
 
-    void offerTranscript(String text) {
+    void showRecording(Voice session) {
+        input.clearFocus();
+        getSystemService(InputMethodManager.class).hideSoftInputFromWindow(input.getWindowToken(), 0);
+        recording = session;
+        voiceBusy = true;
+        wave.reset();
+        input.setVisibility(View.GONE);
+        wave.setVisibility(View.VISIBLE);
+        discard.setVisibility(View.VISIBLE);
+        micView.setContentDescription("Finish and send voice message");
+        meter(session, 0, 0);
+    }
+
+    void meter(Voice session, float level, int elapsed) {
+        if (recording != session) return;
+        wave.sample(level, elapsed);
+        float scale = 1f + 0.12f * level;
+        micView.setScaleX(scale);
+        micView.setScaleY(scale);
+        micView.setColorFilter(Color.rgb(255, 98 + (int) (95 * level), 99 + (int) (55 * level)));
+    }
+
+    private void previewTranscript(Voice session, byte[] bytes) {
+        Thread source = Thread.currentThread();
+        String text = new String(bytes, StandardCharsets.UTF_8);
+        runOnUiThread(() -> {
+            if (worker != source || !voiceBusy || pendingRow == null) return;
+            boolean follow = !scroller.canScrollVertically(1);
+            ((TextView) pendingRow.getChildAt(0)).setText((session.draft ? "Draft: " : "Sending: ") + text);
+            if (follow) scrollDown();
+        });
+    }
+
+    // Never send partial previews or a pre-existing typed draft.
+    void completeVoice(Voice session, String text, java.util.function.Consumer<String> sendChat) {
         pending = false;
         setBusy(null);
-        if (text == null || text.isEmpty()) {
+        if (text == null || text.trim().isEmpty()) {
             Toast.makeText(this, "Couldn’t hear that. Try again.", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        if (!session.draft) {
+            sendChat.accept(text);
             return;
         }
         if (input.length() != 0) input.append(" ");
         input.append(text);
         voiceDraft = true;
         input.setSelection(input.length());
-        Toast.makeText(this, "Review before sending · chat only", Toast.LENGTH_SHORT).show();
+        input.requestFocus();
     }
 
     private void importVoice(Uri uri, File stage) {
@@ -701,13 +759,14 @@ public class MainActivity extends Activity {
         pending = true;
         setBusy(label);
         final int id = ++generation;
+        final boolean voice = voiceBusy;
         worker = new Thread(() -> {
             String answer;
             try {
                 answer = task.call();
                 if (answer != null) answer = answer.trim();
             } catch (IllegalArgumentException tooLong) {
-                answer = "That message exceeds the model’s context. Please send it in smaller parts.";
+                answer = voice ? null : "That message exceeds the model’s context. Please send it in smaller parts.";
             } catch (Exception | LinkageError failed) {
                 answer = null;
             }
@@ -747,7 +806,7 @@ public class MainActivity extends Activity {
         input.setEnabled(!voiceBusy);
         sendView.setKeepScreenOn(replying || voiceBusy);
         setReplying(replying || voiceBusy);
-        if (voiceBusy) sendView.setContentDescription("Cancel voice");
+        if (voiceBusy) sendView.setContentDescription("Stop and edit transcript");
         if (!busy) updateStats();
         sendView.setEnabled(!busy || replying || voiceBusy);
         sendView.setAlpha(sendView.isEnabled() ? 1f : 0.4f);
@@ -890,6 +949,7 @@ public class MainActivity extends Activity {
                 + speed.getText() + " · generation only"
                 + "\n\nOnly the last exchange is reused when it fits. You don’t need to clear older messages to free context.";
         AlertDialog dialog = new AlertDialog.Builder(this)
+                .setIcon(R.drawable.thinking_emoji)
                 .setTitle(ready ? "LFM3 1.7B Uncensored" : "No model installed")
                 .setMessage(details + (ready ? "\n\nCounting saved chat…" : ""))
                 .setNeutralButton("Home app settings", (d, which) -> openHomeSettings())
@@ -923,7 +983,7 @@ public class MainActivity extends Activity {
     }
 
     @Override protected void onPause() {
-        if (recording != null) cancelWork();
+        if (voiceBusy) cancelWork();
         super.onPause();
     }
 
