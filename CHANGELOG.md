@@ -2,6 +2,14 @@
 
 The release number identifies the whole phone snapshot. Pocket Agent has its own version. Dates are local project dates; older work below was documented retrospectively.
 
+## s21-2026.12.13.9 — Four offline models tested on the S21
+
+- Kept RestlessOS, both apps and the active Pocket Agent 0.10 text model unchanged. Verified and added the LFM3-VL 2B pair to Downloads/Pocket-Bench and the Qwen3.5 4B Soup80 pair to Tarkh’s model directory. Interrupted downloads were resumed and fully hashed. Neither app was switched, upgraded or given new permissions.
+- Tested simulated tool proposals, not real actions. LFM3 1.7B passed 8/8, Qwen 7/8, Nanbeige and LFM3-VL 6/8 each. Qwen guessed a duration; two models proposed a timer from a quotation. The shorter LFM3 prompt fell to 2/8. No real notes, messages, accounts, or photos were used.
+- Both vision pairs read one synthetic receipt correctly. LFM3-VL took 12.7 seconds and Qwen 32.0 seconds after loading. The standalone runner is not a new Pocket Agent feature. See the [method, caveats and timings](https://github.com/eminogrande/s21-agent-phone/blob/s21-2026.12.13.9/docs/phone-benchmark.md).
+- Broke up long runs after heating. Added a test-only way to resume shared cases after cooling. The phone returned all 21 answers across three blocks, not 21 verified correct responses. The latest Pi replay stopped on case 10; the diagnostic counted a job outside the expected completed-chat set, no tool attempts and no charges. Updated the public input reference, not the phone’s chat rules.
+- Rollback requires removing only the four new model files identified in the inventory. The original text, audio and DFlash2 files remain intact. Tarkh UI loading, sustained performance and real-world OCR still need verification. No new APK: [existing 0.10 build](https://github.com/eminogrande/s21-agent-phone/releases/tag/s21-2026.12.13.8).
+
 ## s21-2026.12.13.8 — Pocket Agent 0.10: cleaner chat and honest browser feedback
 
 - Centered the temporary thinking, recording and import notices. Their background is half opaque; the text stays legible. The first words restore the usual opaque chat bubble. Speech streams without a “Transcribing:” prefix.

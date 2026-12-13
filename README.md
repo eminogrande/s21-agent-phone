@@ -1,8 +1,10 @@
 # S21 Agent Phone
 
-**[2026-12-13 · S21 snapshot 8](https://github.com/eminogrande/s21-agent-phone/releases/tag/s21-2026.12.13.8)** · [Change history](CHANGELOG.md) · [Download inventory and SHA-256](SOURCES.md) · [Full recovery timeline](docs/bring-up.md) · [App instructions](app/README.md)
+**[2026-12-13 · S21 snapshot 9](https://github.com/eminogrande/s21-agent-phone/releases/tag/s21-2026.12.13.9)** · [Change history](CHANGELOG.md) · [Download inventory and SHA-256](SOURCES.md) · [Full recovery timeline](docs/bring-up.md) · [App instructions](app/README.md)
 
 A Samsung Galaxy S21 5G now boots RestlessOS and runs a local chat assistant. **Keep the working installation.** This is not a flashable ROM or an official GrapheneOS or RestlessOS release. Installing Pocket Agent requires no reset, root, firmware changes or bootloader operations.
+
+**Model choice:** keep LFM3 1.7B for text. It passed 8/8 simulated action checks; Qwen3.5 4B passed 7/8 and guessed an hour for “later”. Nanbeige and LFM3-VL each passed 6/8. On one synthetic receipt, both vision models read the total, small code and circle color correctly. LFM3-VL took 12.7 seconds versus Qwen’s 32.0 after loading. [See test results and limitations](docs/phone-benchmark.md). Nothing was executed from a model response.
 
 ## Current phone
 
@@ -18,7 +20,7 @@ A Samsung Galaxy S21 5G now boots RestlessOS and runs a local chat assistant. **
 | Pocket Agent | **0.10** updated in place. 🤔 launcher, local attachments, longer offline dictation, private notes, reminders and reviewed Pi chat rules. Optional microphone and notification permissions; no network permission. Locally debug-signed development APK, not a production signing channel. |
 | Offline model | LFM3 1.7B Uncensored AD-Q4_K_M verified and imported into Pocket Agent private storage. Loaded on demand, released after the answer. No Pi, Google account or cloud needed. |
 | Dictation | LiquidAI LFM3 Audio 2B Q4_K_M and matching projector, verified from the Pi over the local link. No model download over the internet. |
-| Alternative | Original Tarkh 1.3.1 kept separate. LFM3 1.7B, Nanbeige 4.3 3B and its DFlash2 pack verified in Tarkh’s model folder. No Qwen download or switch. |
+| Alternative | Original Tarkh 1.3.1 kept separate. LFM3 1.7B, Nanbeige 4.3 3B and its DFlash2 pack verified in Tarkh’s model folder. Qwen3.5 4B and its image projector added beside them. Neither app was replaced. |
 
 ## Try it
 
@@ -38,7 +40,7 @@ The model can read text, selectable PDF text and offline audio transcripts. Long
 
 Try typing **Remember this: I prefer tea**, **Recall: tea**, **/remind 10 Check the oven** or **/new**. Notifications are optional; Android may delay reminders and reboot cancels them. [Instructions and privacy](app/README.md#voice-notes-and-reminders).
 
-**Vision:** neither the installed LFM3 1.7B nor Nanbeige 4.3 3B can inspect photos. LiquidAI’s [LFM3-VL 2B](https://huggingface.co/LiquidAI/LFM3-VL-2B) is a separate candidate to test for reading images, not an installed feature. Pocket Agent’s model header shows information; it does not switch models. See [what to test](docs/comparison.md#try-other-models-without-replacing-pocket-agent).
+**Vision:** LFM3 1.7B and Nanbeige are text-only. The separate LFM3-VL 2B files are in Downloads → Pocket-Bench. Pocket Agent still shows thumbnails, not image answers. Its model header does not switch models. See the [S21 tool and vision tests](docs/phone-benchmark.md).
 
 **Other models:** open **Tarkh → Models → Installed → Rescan**. Pocket Agent’s private files are invisible to Tarkh; Downloads is not its scan folder either. Separate verified copies are now in the [documented drop folder](https://github.com/RubenTorney/tarkh/tree/v1.3.1). Try the LFM3 and Nanbeige entries with **Web** off. The pack is a companion, not a third chat model. Listing, model startup and performance inside Tarkh still need a handset check. [Pi comparison and next model test](docs/comparison.md).
 
@@ -54,8 +56,10 @@ For a new install, follow the [app instructions](app/README.md) and use the [mod
 
 ### What was verified
 
+- **Snapshot 9:** temperature checks interrupted the Pocket Agent replay. All 21 synthetic answers were collected across three blocks; the mixed train query still produced unverified details. The newer Pi replay stopped at case 10. See [replay limitations](docs/comparison.md). Temporary instrumentation and benchmark executables were removed. The [0.10 APK](https://github.com/eminogrande/s21-agent-phone/releases/tag/s21-2026.12.13.8) is unchanged.
+
 - **0.10 on the S21:** tested centered temporary notices at 128/255 background opacity, full-contrast text, normal opaque streamed replies, raw speech previews and counters. A synthetic browser call stayed hidden at every character boundary. Android resolved the typed browser command to Brave without opening a page. A host check also confirmed old assistant turns are filtered before reuse, not literal user messages. Cold launch: 209 ms; PSS after two seconds: 33,819 KiB. No unlocked visual check.
-- The Pi and first 0.10 candidate each answered 21 fictional cases. The candidate incorrectly claimed access to a service. The release passed focused rechecks of the two changed capability cases and the composer. See [comparison and remaining errors](docs/comparison.md). No new vision model was installed.
+- The Pi and first 0.10 candidate each answered 21 fictional cases. The candidate incorrectly claimed access to a service. The release passed focused rechecks of the two changed capability cases and the composer. See [comparison and remaining errors](docs/comparison.md). That run predates the separate model experiments.
 
 - **0.9 on the S21:** the **+** stayed inside the field at the lower right for one and three lines. Attachment removal preserved the draft. The system picker resolved; a private test provider supplied UTF-8, an unknown binary, a PNG, a selectable PDF and stereo WAV and M4A speech. Thumbnail, text, metadata fallback, audio key phrases and snapshot round trips passed. No personal files were opened.
 - An over-72-second synthetic take passed multi-window transcription and cumulative preview checks. The long-take and silence test took 73.181 s. Short English and German samples produced 10 and 13 previews in 3.750 s and 4.368 s. All 18 fictional cases returned answers, not necessarily correct. A separate host test with a stand-in recognizer checked sample continuity for 57,616,017 samples (over one hour), cancellation and failure, **not** hour-long speech quality. Cold start: 236 ms; sampled PSS: 35,793 KiB. The phone was locked. Try the real picker, a live recording beyond a minute and keyboard gestures after unlocking.

@@ -15,9 +15,11 @@ import org.json.JSONObject;
 /** Disposable fictional cases only. No keyboard, microphone, messages, notifications or app launches. */
 public final class ParityTest extends Instrumentation {
     private boolean cases;
+    private String firstCase;
     @Override public void onCreate(Bundle args) {
         super.onCreate(args);
         cases = args != null && "yes".equals(args.getString("cases"));
+        firstCase = args == null ? null : args.getString("firstCase");
         start();
     }
 
@@ -51,10 +53,37 @@ public final class ParityTest extends Instrumentation {
             throw new AssertionError("Missing " + lang + " key phrase");
     }
 
+    private void replay(Context app, Bundle result, int first) throws Exception {
+        JSONArray prompts = new JSONArray(new String(asset("cases.json"), "UTF-8"));
+        if (first < 1 || first > prompts.length()) throw new AssertionError("Invalid first case");
+        for (int i = first - 1; i < prompts.length(); i++) {
+            JSONObject item = prompts.getJSONObject(i);
+            String input = item.getString("message");
+            long start = SystemClock.elapsedRealtime();
+            String answer = Agent.chat(app, "", "", input, null);
+            if (answer == null || answer.isEmpty()) throw new AssertionError("No answer " + (i + 1));
+            if (item.has("follow")) answer = Agent.chat(app, input, answer, item.getString("follow"), null);
+            if (answer == null || answer.isEmpty()) throw new AssertionError("No follow-up " + (i + 1));
+            Bundle row = new Bundle();
+            row.putInt("scenario", i + 1);
+            row.putLong("ms", SystemClock.elapsedRealtime() - start);
+            row.putString("synthetic", answer.substring(0, Math.min(500, answer.length())).replace('\n',' '));
+            sendStatus(1, row);
+        }
+        result.putInt("answered", prompts.length() - first + 1);
+    }
+
     @Override public void onStart() {
         Bundle result = new Bundle();
         try {
             Context app = getTargetContext();
+            // After a cooling break, resume synthetic chat only, without the audio stress test.
+            if (firstCase != null) {
+                replay(app, result, Integer.parseInt(firstCase));
+                result.putBoolean("passed", true);
+                finish(Activity.RESULT_OK, result);
+                return;
+            }
             File dir = app.getFilesDir();
             PersonalTest.run(app);
             result.putBoolean("personal", true);
@@ -83,24 +112,7 @@ public final class ParityTest extends Instrumentation {
             long began = SystemClock.elapsedRealtime();
             LongVoiceTest.run(dir, pcm);
             result.putLong("long_voice_ms", SystemClock.elapsedRealtime() - began);
-            if (cases) {
-                JSONArray prompts = new JSONArray(new String(asset("cases.json"), "UTF-8"));
-                for (int i = 0; i < prompts.length(); i++) {
-                    JSONObject item = prompts.getJSONObject(i);
-                    String input = item.getString("message");
-                    long start = SystemClock.elapsedRealtime();
-                    String answer = Agent.chat(app, "", "", input, null);
-                    if (answer == null || answer.isEmpty()) throw new AssertionError("No answer " + (i + 1));
-                    if (item.has("follow")) answer = Agent.chat(app, input, answer, item.getString("follow"), null);
-                    if (answer == null || answer.isEmpty()) throw new AssertionError("No follow-up " + (i + 1));
-                    Bundle row = new Bundle();
-                    row.putInt("scenario", i + 1);
-                    row.putLong("ms", SystemClock.elapsedRealtime() - start);
-                    row.putString("synthetic", answer.substring(0, Math.min(500, answer.length())).replace('\n',' '));
-                    sendStatus(1, row);
-                }
-                result.putInt("answered", prompts.length());
-            }
+            if (cases) replay(app, result, 1);
             result.putBoolean("passed", true);
             finish(Activity.RESULT_OK, result);
         } catch (Throwable error) {
