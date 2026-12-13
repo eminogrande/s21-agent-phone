@@ -62,7 +62,10 @@ public class MainActivity extends Activity {
     private LinearLayout messageBox;
     private ScrollView scroller;
     private TextView emptyView, clearView, modelTitle, usage, speed;
-    private ImageButton sendView;
+    private ImageButton sendView, micView;
+    private Voice recording;
+    private boolean voiceDraft, voiceBusy;
+    private static final int MIC_PERMISSION = 4, NOTIFY_PERMISSION = 5;
     private ProgressBar contextBar;
     private int promptTokens, replyTokens;
     private double tokenRate;
@@ -96,6 +99,7 @@ public class MainActivity extends Activity {
         requestWindowFeature(Window.FEATURE_NO_TITLE);
         prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
         setContentView(buildUi());
+        voiceDraft = state != null && state.getBoolean("voiceDraft");
         applyWindow();
         load();
         promptTokens = prefs.getInt("promptTokens", 0);
@@ -116,6 +120,18 @@ public class MainActivity extends Activity {
                 if (staged.isFile()) importModel(null, staged);
             }
         }
+        if (!pending && !LocalModel.voiceReady(getFilesDir())) {
+            File dir = getExternalFilesDir(null);
+            if (dir != null && (new File(dir, "voice-import.part").isFile()
+                    || new File(dir, "projector-import.part").isFile())) {
+                importVoice(null, dir);
+            }
+        }
+    }
+
+    @Override protected void onSaveInstanceState(Bundle state) {
+        super.onSaveInstanceState(state);
+        state.putBoolean("voiceDraft", voiceDraft);
     }
 
     private View buildUi() {
@@ -224,6 +240,21 @@ public class MainActivity extends Activity {
         input.setPadding(dp(18), dp(10), dp(18), dp(10));
         input.setMinHeight(size);
         input.setMaxLines(4);
+        input.addTextChangedListener(new android.text.TextWatcher() {
+            public void beforeTextChanged(CharSequence s, int i, int n, int after) {}
+            public void onTextChanged(CharSequence s, int i, int before, int n) {
+                if (s.length() == 0) voiceDraft = false;
+            }
+            public void afterTextChanged(android.text.Editable s) {}
+        });
+        micView = new ImageButton(this);
+        micView.setBackground(ripple(SURFACE, 48));
+        micView.setColorFilter(ACCENT);
+        resetMic();
+        micView.setOnClickListener(v -> onMic());
+        LinearLayout.LayoutParams micParams = new LinearLayout.LayoutParams(size, size);
+        micParams.setMarginEnd(dp(6));
+        compose.addView(micView, micParams);
         compose.addView(input, new LinearLayout.LayoutParams(0, -2, 1f));
         sendView = new ImageButton(this);
         sendView.setBackground(ripple(ACCENT, 48));
@@ -231,7 +262,8 @@ public class MainActivity extends Activity {
         sendView.setPadding(inset, inset, inset, inset);
         setReplying(false);
         sendView.setOnClickListener(v -> {
-            if (partial != null) stopReply();
+            if (voiceBusy) cancelWork();
+            else if (partial != null) stopReply();
             else sendInput();
         });
         LinearLayout.LayoutParams sendParams = new LinearLayout.LayoutParams(size, size);
@@ -331,6 +363,10 @@ public class MainActivity extends Activity {
         scrollDown();
     }
 
+    boolean chatOnlyDraft() {
+        return voiceDraft;
+    }
+
     private void sendInput() {
         if (pending) return;
         String text = input.getText().toString();
@@ -339,11 +375,17 @@ public class MainActivity extends Activity {
             input.setError("Too long for one message. Send it in parts.");
             return;
         }
+        boolean chatOnly = chatOnlyDraft();
+        if (!chatOnly && text.trim().matches("(?is)^/remind\\s+[0-9].*")
+                && Build.VERSION.SDK_INT >= 33 && !allowed(android.Manifest.permission.POST_NOTIFICATIONS)) {
+            requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS}, NOTIFY_PERMISSION);
+            return;
+        }
         input.setText("");
-        submit(text);
+        submit(text, chatOnly);
     }
 
-    private void submit(String raw) {
+    private void submit(String raw, boolean chatOnly) {
         if (pending) return;
         String text = raw.trim();
         if (text.isEmpty()) return;
@@ -353,14 +395,29 @@ public class MainActivity extends Activity {
         trim();
         save();
 
+        if (!chatOnly && (text.equalsIgnoreCase("/new") || text.equalsIgnoreCase("Start a new chat"))) {
+            finishReply(generation, "New chat. Your saved notes and reminders stay.");
+            return;
+        }
+
         String previousUser = "", previousAssistant = "";
         for (int i = messages.size() - 2; i >= 0; i--) {
             Msg older = messages.get(i);
             if (!older.user) {
+                if (older.text.equals("New chat. Your saved notes and reminders stay.")) break;
                 previousAssistant = older.text;
                 if (i > 0 && messages.get(i - 1).user) previousUser = messages.get(i - 1).text;
                 break;
             }
+        }
+        if (chatOnly) {
+            request(text, previousUser, previousAssistant, true);
+            return;
+        }
+        String personal = Personal.reply(getApplicationContext(), text);
+        if (personal != null) {
+            finishReply(generation, personal);
+            return;
         }
         String[] target = Agent.launchTarget(text);
         if (target != null) {
@@ -373,7 +430,7 @@ public class MainActivity extends Activity {
             openFDroidSite();
             return;
         }
-        request(text, previousUser, previousAssistant);
+        request(text, previousUser, previousAssistant, false);
     }
 
     private void openApp(String label, String packageName) {
@@ -402,10 +459,145 @@ public class MainActivity extends Activity {
     @Override
     protected void onActivityResult(int request, int result, Intent data) {
         super.onActivityResult(request, result, data);
-        if (request != 1 || result != RESULT_OK || data == null || data.getData() == null || pending) return;
+        if (result != RESULT_OK || data == null || data.getData() == null || pending) return;
         Uri uri = data.getData();
         if (!"content".equals(uri.getScheme())) return;
-        importModel(uri, null);
+        if (request == 1) importModel(uri, null);
+        else if (request == 2) importVoice(uri, null);
+    }
+
+    private void resetMic() {
+        recording = null;
+        voiceBusy = false;
+        Path mic = new Path();
+        mic.addRoundRect(9, 2, 15, 15, 3, 3, Path.Direction.CW);
+        mic.moveTo(5, 10);
+        mic.lineTo(7, 10);
+        mic.lineTo(7, 12);
+        mic.cubicTo(7, 19, 17, 19, 17, 12);
+        mic.lineTo(17, 10);
+        mic.lineTo(19, 10);
+        mic.lineTo(19, 12);
+        mic.cubicTo(19, 16, 16, 19, 13, 19);
+        mic.lineTo(13, 22);
+        mic.lineTo(11, 22);
+        mic.lineTo(11, 19);
+        mic.cubicTo(8, 19, 5, 16, 5, 12);
+        mic.close();
+        voiceIcon(mic, "Dictate offline");
+    }
+
+    private void voiceIcon(Path path, String label) {
+        ShapeDrawable icon = new ShapeDrawable(new PathShape(path, 24, 24));
+        icon.setIntrinsicWidth(dp(24));
+        icon.setIntrinsicHeight(dp(24));
+        micView.setImageDrawable(icon);
+        micView.setContentDescription(label);
+    }
+
+    private boolean allowed(String permission) {
+        return checkSelfPermission(permission) == android.content.pm.PackageManager.PERMISSION_GRANTED;
+    }
+
+    @Override public void onRequestPermissionsResult(int code, String[] names, int[] results) {
+        super.onRequestPermissionsResult(code, names, results);
+        if (code != MIC_PERMISSION && code != NOTIFY_PERMISSION) return;
+        boolean granted = results.length > 0 && results[0] == android.content.pm.PackageManager.PERMISSION_GRANTED;
+        String message = code == MIC_PERMISSION
+                ? (granted ? "Tap the mic to record." : "Microphone off. You can still type.")
+                : (granted ? "Tap Send to schedule." : "Notifications off. Nothing scheduled.");
+        Toast.makeText(this, message, Toast.LENGTH_SHORT).show();
+    }
+
+    private void onMic() {
+        if (recording != null) {
+            recording.finish = true;
+            micView.setEnabled(false);
+            return;
+        }
+        if (pending) return;
+        if (!LocalModel.voiceReady(getFilesDir())) {
+            String name = LocalModel.audioFile(getFilesDir(), LocalModel.AUDIO).isFile()
+                    ? "mmproj-LFM3-Audio-2B-Q4_K_M.gguf" : "LFM3-Audio-2B-Q4_K_M.gguf";
+            new AlertDialog.Builder(this).setTitle("Add offline dictation")
+                    .setMessage("Choose " + name + ". The two files need 1.27 GB together.")
+                    .setNegativeButton("Cancel", null).setPositiveButton("Choose", (d, i) -> {
+                        try {
+                            startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT)
+                                    .addCategory(Intent.CATEGORY_OPENABLE).setType("*/*")
+                                    .putExtra(Intent.EXTRA_LOCAL_ONLY, true), 2);
+                        } catch (android.content.ActivityNotFoundException absent) {
+                            Toast.makeText(this, "File picker unavailable.", Toast.LENGTH_SHORT).show();
+                        }
+                    }).show();
+            return;
+        }
+        if (!allowed(android.Manifest.permission.RECORD_AUDIO)) {
+            requestPermissions(new String[]{android.Manifest.permission.RECORD_AUDIO}, MIC_PERMISSION);
+            return;
+        }
+        Voice session = new Voice();
+        recording = session;
+        voiceBusy = true;
+        Path check = new Path();
+        check.moveTo(2, 13);
+        check.lineTo(4, 11);
+        check.lineTo(9, 16);
+        check.lineTo(20, 5);
+        check.lineTo(22, 7);
+        check.lineTo(9, 20);
+        check.close();
+        voiceIcon(check, "Finish recording");
+        startWork("Listening · tap ✓ to finish · 60s max", () -> {
+            short[] pcm = session.record();
+            if (pcm == null) return null;
+            runOnUiThread(() -> {
+                if (recording != session) return;
+                recording = null;
+                micView.setEnabled(false);
+                ((TextView) pendingRow.getChildAt(0)).setText("Transcribing offline…");
+            });
+            return LocalModel.transcript(getFilesDir(), pcm);
+        }, this::offerTranscript);
+    }
+
+    void offerTranscript(String text) {
+        pending = false;
+        setBusy(null);
+        if (text == null || text.isEmpty()) {
+            Toast.makeText(this, "Couldn’t hear that. Try again.", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        if (input.length() != 0) input.append(" ");
+        input.append(text);
+        voiceDraft = true;
+        input.setSelection(input.length());
+        Toast.makeText(this, "Review before sending · chat only", Toast.LENGTH_SHORT).show();
+    }
+
+    private void importVoice(Uri uri, File stage) {
+        File dir = getFilesDir();
+        startWork("Checking offline voice…", () -> {
+            for (String hash : new String[]{LocalModel.AUDIO, LocalModel.PROJECTOR}) {
+                if (LocalModel.audioFile(dir, hash).isFile()) continue;
+                File source = stage == null ? null : new File(stage,
+                        hash.equals(LocalModel.AUDIO) ? "voice-import.part" : "projector-import.part");
+                if (source != null && !source.isFile()) continue;
+                try (InputStream in = source == null ? getContentResolver().openInputStream(uri)
+                        : new FileInputStream(source)) {
+                    if (in == null) return null;
+                    LocalModel.install(dir, in, hash);
+                }
+                if (source == null) break;
+                source.delete();
+            }
+            return LocalModel.voiceReady(dir) ? "Offline voice ready." : "Tap the mic to add the second file.";
+        }, message -> {
+            pending = false;
+            setBusy(null);
+            Toast.makeText(this, message == null ? "Voice import failed. Check file and free space." : message,
+                    Toast.LENGTH_SHORT).show();
+        });
     }
 
     private void importModel(Uri uri, File staged) {
@@ -423,10 +615,11 @@ public class MainActivity extends Activity {
         });
     }
 
-    private void request(String text, String previousUser, String previousAssistant) {
+    private void request(String text, String previousUser, String previousAssistant, boolean chatOnly) {
         partial = "";
-        startWork("Thinking…", () ->
-                Agent.reply(getApplicationContext(), previousUser, previousAssistant, text, this::preview));
+        startWork("Thinking…", () -> chatOnly
+                ? Agent.chat(getApplicationContext(), previousUser, previousAssistant, text, this::preview)
+                : Agent.reply(getApplicationContext(), previousUser, previousAssistant, text, this::preview));
     }
 
     private void preview(byte[] snapshot, int prompt, int generated, double rate) {
@@ -454,6 +647,11 @@ public class MainActivity extends Activity {
     }
 
     private void startWork(String label, java.util.concurrent.Callable<String> task) {
+        startWork(label, task, answer -> finishReply(generation, answer));
+    }
+
+    private void startWork(String label, java.util.concurrent.Callable<String> task,
+                           java.util.function.Consumer<String> done) {
         pending = true;
         setBusy(label);
         final int id = ++generation;
@@ -472,7 +670,7 @@ public class MainActivity extends Activity {
                 if (id != generation || isDestroyed() || isFinishing()) return;
                 worker = null;
                 if (LocalModel.weights(getFilesDir()).isFile()) addModel.setVisibility(View.GONE);
-                finishReply(id, result);
+                done.accept(result);
             });
         }, "local-chat");
         worker.start();
@@ -499,10 +697,14 @@ public class MainActivity extends Activity {
         boolean busy = label != null;
         if (!busy) partial = null;
         boolean replying = partial != null;
-        sendView.setKeepScreenOn(replying);
-        setReplying(replying);
+        if (!busy) resetMic();
+        micView.setEnabled(!busy || recording != null);
+        input.setEnabled(!voiceBusy);
+        sendView.setKeepScreenOn(replying || voiceBusy);
+        setReplying(replying || voiceBusy);
+        if (voiceBusy) sendView.setContentDescription("Cancel voice");
         if (!busy) updateStats();
-        sendView.setEnabled(!busy || replying);
+        sendView.setEnabled(!busy || replying || voiceBusy);
         sendView.setAlpha(sendView.isEnabled() ? 1f : 0.4f);
         if (busy) {
             pendingRow = row(label, false);
@@ -636,7 +838,8 @@ public class MainActivity extends Activity {
         boolean ready = model.isFile();
         String[] saved = new String[messages.size()];
         for (int i = 0; i < saved.length; i++) saved[i] = messages.get(i).text;
-        String details = (ready ? "Offline · 1.13 GB · Only supported model" : "Tap Add model to import LFM3.")
+        String details = (ready ? "Offline · 1.13 GB · Text" : "Tap Add model to import LFM3.")
+                + "\nLFM3 Audio 2B · " + (LocalModel.voiceReady(getFilesDir()) ? "Offline · 1.27 GB" : "Tap the mic to import")
                 + "\n\n" + usage.getText() + "\n"
                 + String.format(Locale.US, "%,d prompt + %,d reply tokens\n", promptTokens, replyTokens)
                 + speed.getText() + " · generation only"
@@ -672,6 +875,11 @@ public class MainActivity extends Activity {
                 Toast.makeText(this, "Home settings are unavailable", Toast.LENGTH_SHORT).show();
             }
         }
+    }
+
+    @Override protected void onPause() {
+        if (recording != null) cancelWork();
+        super.onPause();
     }
 
     @Override

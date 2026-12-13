@@ -42,9 +42,28 @@ final class Agent {
             case "what can you do":
             case "help":
                 return "I can chat offline, read the battery and open Brave, Signal, WhatsApp, " +
-                        "App Store, F-Droid or Tarkh. Try “Open Brave”.";
+                        "App Store, F-Droid or Tarkh. Tap the mic to dictate. Type “Remember this: tea”, " +
+                        "“Recall: tea” or “/remind 10 Check the oven”. Voice drafts are chat only.";
             default:
-                return LocalModel.reply(LocalModel.weights(app.getFilesDir()), user, answer, input, preview);
+                return chat(app, user, answer, input, preview);
         }
+    }
+
+    static String chat(Context app, String user, String answer, String input, LocalModel.Preview preview) {
+        String question = normalize(input).replaceAll("\\s+", " ");
+        // Only intercept direct capability checks, not discussions of photography.
+        boolean image = question.matches(".*\\b(?:images?|photos?|pictures?|screenshots?)\\b.*");
+        if (image && (question.matches("(?:hey,? )?can you (?:actually )?(?:see|read|view|understand|process(?: and understand)?|analy[sz]e) (?:the |this |my |a )?(?:images?|photos?|pictures?|screenshots?)(?: i (?:just )?sen[dt] you(?: on [a-z]+)?)?")
+                || question.endsWith("can you see it")
+                || question.matches("what (?:does|do|can) .{1,100} (?:in|on) (?:this|the|my) \\w+(?: say)?"))) {
+            return "I can only read text or captions you paste here, not images.";
+        }
+        if (question.matches("kannst du (?:eigentlich )?(?:das |mein |meine |die )?(?:bild(?:er)?|fotos?|screenshots?) (?:hier )?(?:sehen|anschauen|erkennen|lesen|analysieren)(?:, die ich dir hier schicke)?")) {
+            return "Ich kann nur den Text zum Bild lesen, nicht das Bild sehen.";
+        }
+        if (question.matches("(?:check|open|show|read) (?:the |my )?.{0,80}private repo(?:sitory)?(?:[. ].*)?")) {
+            return "I can’t access private repositories. Paste the text here and I can review it.";
+        }
+        return LocalModel.reply(LocalModel.weights(app.getFilesDir()), user, answer, input, preview);
     }
 }

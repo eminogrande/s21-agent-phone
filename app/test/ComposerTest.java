@@ -53,6 +53,18 @@ public final class ComposerTest extends Instrumentation {
         if (input.getMaxLines() == 1 || !newline) return "Enter sends instead of inserting a newline";
         ProgressBar bar = (ProgressBar) find(root, ProgressBar.class, null);
         if (bar == null || bar.getMax() != LocalModel.CONTEXT) return "Wrong context capacity";
+        ImageButton mic = (ImageButton) find(root, ImageButton.class, "Dictate offline");
+        if (mic == null || mic.getHeight() != send.getHeight()) return "Mic missing or wrong size";
+        if (inkProblem(mic) != null) return "Mic icon " + inkProblem(mic);
+        if (input.length() == 0) {
+            activity.offerTranscript("Open Signal");
+            if (!activity.chatOnlyDraft() || !input.getText().toString().equals("Open Signal"))
+                return "Transcript not held for review";
+            input.append("!");
+            if (!activity.chatOnlyDraft()) return "Editing enabled voice commands";
+            input.setText("");
+            if (activity.chatOnlyDraft()) return "Clearing did not restore typed mode";
+        }
         String problem = inkProblem(send);
         if (problem != null) return "Send icon " + problem;
         try {

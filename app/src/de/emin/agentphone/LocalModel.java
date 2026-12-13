@@ -17,7 +17,29 @@ final class LocalModel {
         return new File(dir, "lfm3-" + SHA256 + ".gguf");
     }
 
+    static final String AUDIO = "9a773289bd321ed879cd3a76545f6aca506e403851a45fb315420aee45625be2";
+    static final String PROJECTOR = "1a3a895160aad17c1f52117a6ee4cea8e68988651ea5a33c5b990539e8eae81d";
+
+    static File audioFile(File dir, String hash) {
+        return new File(dir, "voice-" + hash + ".gguf");
+    }
+
+    static boolean voiceReady(File dir) {
+        return audioFile(dir, AUDIO).length() == 1_099_626_016L
+                && audioFile(dir, PROJECTOR).length() == 172_418_048L;
+    }
+
     static void install(File dir, InputStream in) throws IOException {
+        install(dir, in, SHA256);
+    }
+
+    static void install(File dir, InputStream in, String hash) throws IOException {
+        long size;
+        if (SHA256.equals(hash)) size = SIZE;
+        else if (AUDIO.equals(hash)) size = 1_099_626_016L;
+        else if (PROJECTOR.equals(hash)) size = 172_418_048L;
+        else throw new IOException("Unknown model");
+        File dest = SHA256.equals(hash) ? weights(dir) : audioFile(dir, hash);
         MessageDigest sha;
         try {
             sha = MessageDigest.getInstance("SHA-256");
@@ -32,7 +54,7 @@ final class LocalModel {
                 int n;
                 while ((n = in.read(block)) != -1) {
                     total += n;
-                    if (total > SIZE || cancelled()) throw new IOException("Import interrupted");
+                    if (total > size || cancelled()) throw new IOException("Import interrupted");
                     sha.update(block, 0, n);
                     out.write(block, 0, n);
                 }
@@ -40,8 +62,8 @@ final class LocalModel {
             }
             StringBuilder hex = new StringBuilder();
             for (byte b : sha.digest()) hex.append(String.format("%02x", b & 255));
-            if (total != SIZE || !SHA256.contentEquals(hex)) throw new IOException("Wrong model");
-            if (!temp.renameTo(weights(dir))) throw new IOException("Cannot save model");
+            if (total != size || !hash.contentEquals(hex)) throw new IOException("Wrong model");
+            if (!temp.renameTo(dest)) throw new IOException("Cannot save model");
         } finally {
             temp.delete();
         }
@@ -53,9 +75,7 @@ final class LocalModel {
 
     // Text-only subset of the embedded LFM3 template, with thinking disabled.
     static String prompt(String user, String answer, String input) {
-        String prefix = "<|startoftext|>" + turn("system",
-                "You are a concise offline phone assistant. Reply in the user's language. " +
-                "You cannot perform actions. Never claim to have changed anything.");
+        String prefix = "<|startoftext|>" + turn("system", SharedRules.CHAT);
         if (!user.isEmpty() && !answer.isEmpty()) {
             prefix += turn("user", user) + turn("assistant", "<think></think>" + answer);
         }
@@ -106,6 +126,21 @@ final class LocalModel {
     private static boolean cancelled() {
         return Thread.currentThread().isInterrupted();
     }
+
+    static synchronized String transcript(File dir, short[] pcm) {
+        if (!voiceReady(dir) || cancelled() || pcm.length < 4800 || pcm.length > 60 * 16000) return null;
+        // Suppress silence before loading the model. Noise can still produce mistakes.
+        int audible = 0;
+        for (short sample : pcm) if (Math.abs((int) sample) > 220) audible++;
+        if (audible < 160) return null;
+        System.loadLibrary("agentchat");
+        byte[] result = transcribe(audioFile(dir, AUDIO).getPath(), audioFile(dir, PROJECTOR).getPath(), pcm);
+        if (result == null || cancelled()) return null;
+        String text = new String(result, StandardCharsets.UTF_8).trim();
+        return text.isEmpty() || text.length() > 3500 ? null : text;
+    }
+
+    static native byte[] transcribe(String model, String projector, short[] pcm);
 
     static native byte[] generate(String path, byte[] prompt, int limit, Preview preview);
 }

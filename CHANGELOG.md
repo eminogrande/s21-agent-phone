@@ -2,6 +2,15 @@
 
 The release number identifies the whole phone snapshot. Pocket Agent has its own version. Dates are local project dates; older work below was documented retrospectively.
 
+## s21-2026.12.13.4 — Pocket Agent 0.6: offline dictation and shared Pi rules
+
+- Updated Pocket Agent in place. Imported both verified LFM3 Audio files from the local Pi. Mic access is optional, recording is foreground only, and a transcript stays an editable, chat-only draft. Added typed private notes, recall, forgetting, fresh context and local reminders. No Clock handler was present, so a non-exported receiver uses inexact Android alarms with optional notifications. Reboot cancels reminders.
+- Reviewed the deployed public Pi agent revision and imported general chat rules without its WhatsApp length restriction. A release check flags rule or revision drift. No private data, automatic sync, Pi service changes or new network permission.
+- Ran the [same 18 fictional cases](https://github.com/eminogrande/s21-agent-phone/blob/s21-2026.12.13.4/docs/comparison.md) on both devices. Both answered all 18 in this run. The first S21 build added false details, missed the shop hours and misread food questions. A shorter default improved some answers, not the English chicken-feed or caption follow-up cases. Fixed a host-test naming collision and reran successfully.
+- On S21: real English and German synthetic speech inference passed key-phrase checks. Composer and voice-draft tests, isolated notes, fake reminder scheduling and input limits passed. Removed the test package. The phone was locked; actual mic capture, notification delivery and visible keyboard gestures remain unverified. No permissions granted by the installer.
+- Kept stock Tarkh 1.3.1. Copied LFM3 and Nanbeige with its companion into its scanned folder and checked all three hashes. No Tarkh generation claim, Qwen download or web test.
+- To stop voice or reminders, deny their permissions; cancel outstanding reminders by number. Remove only the new Tarkh folder copies if unwanted. For an app rollback, rebuild the previous source with a higher version code and the same signer; do not uninstall or clear stored data. RestlessOS, the launcher and private text model remain unchanged.
+
 ## s21-2026.12.13.3 — Pocket Agent 0.5: centered controls and live model usage
 
 - Replaced font-dependent glyphs with a vector send triangle and a centered stop square. The circle now matches the one-line message field. Enter adds a line; only the triangle sends. Dragging through chat requests keyboard dismissal without forcing the view to the bottom.

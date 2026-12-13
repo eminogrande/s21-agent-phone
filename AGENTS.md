@@ -4,6 +4,8 @@ Preserve the working RestlessOS installation. Never assume a connected Android d
 
 For every iteration, including a device-only change:
 
+- Check the deployed Pi agent revision against the public agent-emin-de main branch. Run `python3 app/shared.py` against the freshly fetched sibling checkout before packaging. On drift review the upstream diff, including voice, notes, tool boundaries and synthetic cases. Import only approved generic rules with `--update --revision <reviewed-commit>` and rerun the shared cases. Never copy owner overrides, corrections containing private text or conversations into this public repository. See [parity checks](app/README.md#shared-behavior).
+
 1. Verify what actually changed. Update README.md with current versions, tests, unresolved issues and the next release link. Record new or changed artifacts, original sources, exact byte counts, SHA-256 and installed/unused status in SOURCES.md. Keep the existing table format for SHA256SUMS.
 2. Prepend a CHANGELOG.md section headed `## s21-YYYY.MM.DD.N — Short title` using a fresh sequence number for the day. Note unsuccessful attempts, rollback scope and what still needs a phone confirmation.
 3. Run the relevant tests, inspect the full staged diff for private data, and push the signed changes together to main. The release workflow requires a new tag and current README for each push; never move a published tag.

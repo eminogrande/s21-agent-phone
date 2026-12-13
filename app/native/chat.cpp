@@ -1,7 +1,10 @@
 #include <jni.h>
 #include "llama-cpp.h"
+#include "mtmd.h"
+#include "mtmd-helper.h"
 #include <algorithm>
 #include <chrono>
+#include <memory>
 #include <stdexcept>
 #include <string>
 #include <vector>
@@ -31,6 +34,7 @@ size_t utf8_prefix(const std::string &text) {
 llama_model_ptr load_model(JNIEnv *env, jstring path, bool vocabOnly) {
     static const bool initialized = [] {
         llama_log_set([](ggml_log_level, const char *, void *) {}, nullptr);
+        mtmd_helper_log_set([](ggml_log_level, const char *, void *) {}, nullptr);
         llama_backend_init();
         return true;
     }();
@@ -195,6 +199,105 @@ Java_de_emin_agentphone_LocalModel_generate(JNIEnv *env, jclass cls, jstring pat
         auto result = env->NewByteArray(response.size());
         if (result) env->SetByteArrayRegion(result, 0, response.size(),
                                              reinterpret_cast<const jbyte *>(response.data()));
+        return result;
+    } catch (const std::exception &) {
+        return nullptr;
+    }
+}
+
+// On demand: transcribe 16 kHz mono PCM16 with the audio projector. Returns
+// null on cancellation or failure, never a partial transcript.
+extern "C" JNIEXPORT jbyteArray JNICALL
+Java_de_emin_agentphone_LocalModel_transcribe(JNIEnv *env, jclass cls, jstring model_path,
+                                              jstring projector_path, jshortArray pcm) {
+    try {
+        if (!model_path || !projector_path) return nullptr;
+        const jsize samples = pcm ? env->GetArrayLength(pcm) : 0;
+        if (samples < 1) {
+            env->ThrowNew(env->FindClass("java/lang/IllegalArgumentException"), "No audio");
+            return nullptr;
+        }
+        if (samples > 60 * 16000) {
+            env->ThrowNew(env->FindClass("java/lang/IllegalArgumentException"), "Audio too long");
+            return nullptr;
+        }
+        auto cancelled = env->GetStaticMethodID(cls, "cancelled", "()Z");
+        if (!cancelled || env->CallStaticBooleanMethod(cls, cancelled)) return nullptr;
+        auto model = load_model(env, model_path, false);
+        if (!model) return nullptr;
+        auto cp = llama_context_default_params();
+        cp.n_ctx = 4096;
+        cp.n_batch = cp.n_ubatch = 512;
+        cp.n_threads = 3;
+        cp.n_threads_batch = 4;
+        llama_context_ptr ctx(llama_init_from_model(model.get(), cp));
+        if (!ctx) return nullptr;
+        auto tp = mtmd_context_params_default();
+        tp.use_gpu = false;
+        tp.n_threads = 4;
+        tp.print_timings = false;
+        tp.warmup = false;
+        const char * file = env->GetStringUTFChars(projector_path, nullptr);
+        if (!file) return nullptr;
+        std::unique_ptr<mtmd_context, decltype(&mtmd_free)> mctx(
+                mtmd_init_from_file(file, model.get(), tp), mtmd_free);
+        env->ReleaseStringUTFChars(projector_path, file);
+        if (!mctx || !mtmd_support_audio(mctx.get()) ||
+            mtmd_get_audio_sample_rate(mctx.get()) != 16000) return nullptr;
+        std::vector<jshort> short_pcm(samples);
+        env->GetShortArrayRegion(pcm, 0, samples, short_pcm.data());
+        if (env->ExceptionCheck()) return nullptr;
+        std::vector<float> audio(samples);
+        for (jsize i = 0; i < samples; ++i) audio[i] = short_pcm[i] / 32768.0f;
+        std::unique_ptr<mtmd_bitmap, decltype(&mtmd_bitmap_free)> bitmap(
+                mtmd_bitmap_init_from_audio(audio.size(), audio.data()), mtmd_bitmap_free);
+        if (!bitmap) return nullptr;
+        // LFM3 chat template: system "Perform ASR." plus one audio-only user turn.
+        std::string prompt = "<|startoftext|><|im_start|>system\nPerform ASR.<|im_end|>\n"
+                             "<|im_start|>user\n";
+        prompt += mtmd_default_marker();
+        prompt += "<|im_end|>\n<|im_start|>assistant\n";
+        mtmd_input_text input = {prompt.c_str(), prompt.size(), false, true};
+        std::unique_ptr<mtmd_input_chunks, decltype(&mtmd_input_chunks_free)> chunks(
+                mtmd_input_chunks_init(), mtmd_input_chunks_free);
+        if (!chunks) return nullptr;
+        const mtmd_bitmap * bitmaps[1] = {bitmap.get()};
+        if (mtmd_tokenize(mctx.get(), chunks.get(), &input, bitmaps, 1) != 0) return nullptr;
+        llama_pos past = 0;
+        if (mtmd_helper_eval_chunks(mctx.get(), ctx.get(), chunks.get(), 0, 0, cp.n_batch,
+                                    true, &past) != 0) return nullptr;
+        if (env->CallStaticBooleanMethod(cls, cancelled)) return nullptr;
+        const auto *vocab = llama_model_get_vocab(model.get());
+        llama_sampler_ptr sampler(llama_sampler_chain_init(llama_sampler_chain_default_params()));
+        llama_batch_ext_ptr batch(llama_batch_ext_init(ctx.get()));
+        if (!sampler || !batch) return nullptr;
+        llama_sampler_chain_add(sampler.get(), llama_sampler_init_greedy());
+        std::string response;
+        bool finished = false;
+        for (int produced = 0; produced < 512; ++produced) {
+            if (env->CallStaticBooleanMethod(cls, cancelled)) return nullptr;
+            const llama_token next = llama_sampler_sample(sampler.get(), ctx.get(), -1);
+            if (next == LLAMA_TOKEN_NULL) return nullptr;
+            if (llama_vocab_is_eog(vocab, next)) {
+                finished = true;
+                break;
+            }
+            char piece[512];
+            const int n = llama_token_to_piece(vocab, next, piece, sizeof(piece), 0, false);
+            if (n < 0) return nullptr;
+            response.append(piece, n);
+            if (past >= 4096) return nullptr;
+            llama_batch_ext_clear(batch.get());
+            int pos = static_cast<int>(past++);
+            int idx = llama_batch_ext_add_token(batch.get(), 0, next);
+            if (idx < 0 || !llama_batch_ext_set_pos(batch.get(), idx, &pos) ||
+                !llama_batch_ext_set_output_logits(batch.get(), idx, true) ||
+                llama_process(ctx.get(), LLAMA_PROCESS_TYPE_DECODE, batch.get())) return nullptr;
+        }
+        if (!finished || utf8_prefix(response) != response.size()) return nullptr;
+        auto result = env->NewByteArray(response.size());
+        if (result) env->SetByteArrayRegion(result, 0, response.size(),
+                                           reinterpret_cast<const jbyte *>(response.data()));
         return result;
     } catch (const std::exception &) {
         return nullptr;

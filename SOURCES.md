@@ -1,4 +1,4 @@
-# S21 sources and checksums · s21-2026.12.13.3
+# S21 sources and checksums · s21-2026.12.13.4
 
 This is an inventory of the phone project, not a set of instructions to flash all these files. **Only the installed applications section describes the current APK set managed or observed during this work.** It is not an inventory of private user apps or every Android system package.
 
@@ -10,7 +10,7 @@ The release provides a plain SHA256SUMS file using the names below. Some files h
 
 | File | Bytes | SHA-256 | Source and purpose |
 |---|---:|---|---|
-| `Pocket-Agent-0.5-arm64.apk` | 5243500 | `89a5f0e637d0d08a58e6249eabb759b0fd864283439f06081a927c0e781e4e00` | [Project APK](https://github.com/eminogrande/s21-agent-phone/releases/download/s21-2026.12.13.3/Pocket-Agent-0.5-arm64.apk) · de.emin.agentphone 0.5 (5), development build. |
+| `Pocket-Agent-0.6-arm64.apk` | 6521452 | `74228354e4d42dd4743a9a9a7bd91fd723e56b4b4dc7c03c750afdd50375c462` | [Project APK](https://github.com/eminogrande/s21-agent-phone/releases/download/s21-2026.12.13.4/Pocket-Agent-0.6-arm64.apk) · de.emin.agentphone 0.6 (6), development build. |
 | `Bravearm64Universal.apk` | 215094011 | `6732b97211367987c5722584e45f6b96283754a4ce2055b0276abc914ccc333c` | [Brave 1.101.63](https://github.com/brave/brave-browser/releases/download/v1.101.63/Bravearm64Universal.apk) · com.brave.browser (430106304). Publisher asset digest matched. Browser role and welcome screen verified. |
 | `Signal.apk` | 118084319 | `6aba97e2bb592acc281024d48511c96dae66f528461181fe164999e3c0ae2c78` | [Signal 8.38.5](https://updates.signal.org/android/Signal-Android-website-prod-universal-release-8.38.5.apk) · org.thoughtcrime.securesms (179102). Website distribution; update manifest hash and [signer](https://signal.org/android/apk/) matched. |
 | `WhatsApp.apk` | 174638550 | `746867528554699d6f5ae39f3c7444d980ea1361c1ed6f050705bfd6f6114643` | [WhatsApp 2.26.49.75](https://www.whatsapp.com/download/android) · com.whatsapp (264907516). Direct publisher download; both signing keys match [WhatsApp’s published fingerprints](https://www.whatsapp.com/.well-known/assetlinks.json). Temporary CDN URLs deliberately omitted. |
@@ -23,9 +23,19 @@ The release provides a plain SHA256SUMS file using the names below. Some files h
 
 | File | Bytes | SHA-256 | Source and purpose |
 |---|---:|---|---|
-| `LFM3-1.7B-Uncensored-AD-Q4_K_M.gguf` | 1132208000 | `b22df65673b54ed326f18f74826d76f3b65dadc237ffd6306cd52be04544827d` | [AtomicChat LFM3](https://huggingface.co/AtomicChat/LFM3-1.7B-Uncensored-GGUF/resolve/3ad712542eb9de349dbd28f2739b69c925cdec7d/LFM3-1.7B-Uncensored-AD-Q4_K_M.gguf) · checked against the local reference, imported by Pocket Agent. Filename and hash pinned. |
-| `Nanbeige4.3-3B-Tarkh-Boost-Mobile-GSQ-Q4_0.gguf` | 2641513056 | `8ca84e907b0a4dd36c57ce45603d5787605ce6f5056a1bb8460b4cb314928056` | [RTorney model](https://huggingface.co/RTorney/Nanbeige4.3-3B-Tarkh-Boost-GGUF/resolve/35cc5ec7cf679d7014575c82441e482899223a18/Nanbeige4.3-3B-Tarkh-Boost-Mobile-GSQ-Q4_0.gguf) · verified on device, for manual selection in Tarkh. |
-| `nanbeige43-dflash2-q4.pack` | 491309632 | `54b70e0750a69af0fc00dd5f53fd7a78d1dac6a9df62690945b500413a218af1` | [RTorney DFlash2 companion](https://huggingface.co/RTorney/Nanbeige4.3-3B-Tarkh-Boost-GGUF/resolve/35cc5ec7cf679d7014575c82441e482899223a18/nanbeige43-dflash2-q4.pack) · same revision; copied, not benchmarked. |
+| `LFM3-1.7B-Uncensored-AD-Q4_K_M.gguf` | 1132208000 | `b22df65673b54ed326f18f74826d76f3b65dadc237ffd6306cd52be04544827d` | [AtomicChat LFM3](https://huggingface.co/AtomicChat/LFM3-1.7B-Uncensored-GGUF/resolve/3ad712542eb9de349dbd28f2739b69c925cdec7d/LFM3-1.7B-Uncensored-AD-Q4_K_M.gguf) · checked against the local reference, imported by Pocket Agent. Same verified bytes copied to Tarkh’s model folder. |
+| `LFM3-Audio-2B-Q4_K_M.gguf` | 1099626016 | `9a773289bd321ed879cd3a76545f6aca506e403851a45fb315420aee45625be2` | [LiquidAI LFM3 Audio 2B Q4_K_M](https://huggingface.co/LiquidAI/LFM3-Audio-2B-GGUF/resolve/16545e15b5d3a32fb419bc7a35a5874eff7ff830/LFM3-Audio-2B-Q4_K_M.gguf) · verified against the Pi copy; imported privately on S21. |
+| `mmproj-LFM3-Audio-2B-Q4_K_M.gguf` | 172418048 | `1a3a895160aad17c1f52117a6ee4cea8e68988651ea5a33c5b990539e8eae81d` | [LiquidAI LFM3 Audio projector Q4_K_M](https://huggingface.co/LiquidAI/LFM3-Audio-2B-GGUF/resolve/16545e15b5d3a32fb419bc7a35a5874eff7ff830/mmproj-LFM3-Audio-2B-Q4_K_M.gguf) · verified against the Pi copy; imported privately on S21. |
+| `Nanbeige4.3-3B-Tarkh-Boost-Mobile-GSQ-Q4_0.gguf` | 2641513056 | `8ca84e907b0a4dd36c57ce45603d5787605ce6f5056a1bb8460b4cb314928056` | [RTorney model](https://huggingface.co/RTorney/Nanbeige4.3-3B-Tarkh-Boost-GGUF/resolve/35cc5ec7cf679d7014575c82441e482899223a18/Nanbeige4.3-3B-Tarkh-Boost-Mobile-GSQ-Q4_0.gguf) · verified in Downloads and Tarkh’s scanned folder; generation untested. |
+| `nanbeige43-dflash2-q4.pack` | 491309632 | `54b70e0750a69af0fc00dd5f53fd7a78d1dac6a9df62690945b500413a218af1` | [RTorney DFlash2 companion](https://huggingface.co/RTorney/Nanbeige4.3-3B-Tarkh-Boost-GGUF/resolve/35cc5ec7cf679d7014575c82441e482899223a18/nanbeige43-dflash2-q4.pack) · same revision; copied and verified beside Nanbeige in both folders, not benchmarked. |
+
+## Shared upstream inputs
+
+| File | Bytes | SHA-256 | Source and purpose |
+|---|---:|---|---|
+| `WHATSAPP.md` | 123 | `02285792cc5cd13d978974fb1ba7dcb02f12aad7be61adbb9839ccc955639b40` | [Shared chat style](https://github.com/eminogrande/agent-emin-de/blob/6ac27b253f0b6676acb6ca6d695bdf70693a022b/emin/WHATSAPP.md) · upstream source, not shipped as a file. |
+| `agents.py` | 33519 | `01c551bf65a7ab456c0b3a5b17cb6dd7915d035cfbd57228774d48be15f8f754` | [Chat boundaries, read as data only](https://github.com/eminogrande/agent-emin-de/blob/6ac27b253f0b6676acb6ca6d695bdf70693a022b/emin/agents.py) · upstream source, not shipped as a file. |
+| `phone_cases.json` | 3055 | `0518d89e3f4337c523a4a89d83a2d5b31a5096deaa0ab5f8918738439788cfc5` | [18 synthetic cases, test only](https://github.com/eminogrande/agent-emin-de/blob/6ac27b253f0b6676acb6ca6d695bdf70693a022b/scripts/phone_cases.json) · upstream source, not shipped as a file. |
 
 ## System and recovery
 
@@ -48,7 +58,7 @@ The release provides a plain SHA256SUMS file using the names below. Some files h
 | `heimdall-x86_64` | 255200 | `c4ba379a5ea75d108eb89e3bdce1307bdbb592f8a83f25c91217d53b6f5dea65` | Retained Intel binary. Heimdall 2.2.2 under Rosetta failed to end sessions cleanly. |
 | `TWRP_AIO_Fix_v5_GSI_exynos2100.zip` | 8698 | `3001684ea40024911d1db6ef67e8e56618fc2581761a0f14d4a0c2e32432792c` | [Community reference](https://gist.github.com/drnightshadow/cb68f9400a982afbe8b43d785804c38e), not an authenticated original URL. Inspected only; not installed. |
 | `lineage-23.2-20261119-UNOFFICIAL-o1s-NG.zip` | 1293358764 | `3343ea503de5cafc7cca783887f675e9f70176edb89749b57a30843db7abe725` | [November 19 LineageOS alternative](https://github.com/Macktherealonereally/Exynos-LineageOS-Mack-ROM/releases/download/lineage-23.2-20261119/lineage-23.2-20261119-UNOFFICIAL-o1s-NG.zip) · complete Google-free system ZIP verified but **never sideloaded**. |
-| `llama.tar.gz` | 40280206 | `ae4c18b66e8aaadd435fdb9984ebd2e44527c90031422cb5d5f28d86103c568a` | [llama.cpp 72a780e6](https://codeload.github.com/ggml-org/llama.cpp/tar.gz/72a780e6a6b5e64aee96379f67765760003d7948) · source archive pinned in the build. CPU-only JNI. |
+| `llama.tar.gz` | 40280206 | `ae4c18b66e8aaadd435fdb9984ebd2e44527c90031422cb5d5f28d86103c568a` | [llama.cpp 72a780e6](https://codeload.github.com/ggml-org/llama.cpp/tar.gz/72a780e6a6b5e64aee96379f67765760003d7948) · source archive pinned in the build. CPU-only JNI, including mtmd for audio. |
 | `Pocket-Agent-0.1.apk` | 5223020 | `48466bf7f6755ea50addb9dacd5344e4424d1f207e4b4b7d6f5fd441156c29e7` | First local build, tested on the host. Superseded before provisioning. |
 | `Pocket-Agent-0.2.apk` | 5223020 | `667b65791e621c1fd1d32495135594ce58e2ba68d52d9939eed53ff4ae9b6abd` | First launcher installed on this phone. Superseded by 0.3. |
 | `AppStore-37.apk` | 4091420 | `23dc49313d2ff508b0249f767a81ed48892e57b90ed1094a8d094fd41f6df3b7` | [App Store 37](https://github.com/GrapheneOS/AppStore/releases/tag/37) · observed installed, matched upstream, crashed on startup. Rolled back only this update. |
@@ -56,6 +66,8 @@ The release provides a plain SHA256SUMS file using the names below. Some files h
 | `Pocket-Agent-check-0.4.apk` | 12715 | `182b25b9cf4aeffe2b51c22a3cbe12dc350fe48606599f0fade02832890b8de8` | First temporary 0.4 test: model hash, Markdown and a repetitive stress prompt. Superseded by the bounded check. |
 | `Pocket-Agent-check-0.4b.apk` | 12715 | `45789dea6e89011ff43eaebea0be8af98c298127c641292ad34be55e342974a0` | Temporary 0.4 verification of the composer, model digest, Markdown and a forced 128-token reply limit. Removed after testing. |
 | `Pocket-Agent-0.4-arm64.apk` | 5243500 | `d3e5414ac348f693feebbdee6c0903da68cca95c3dfac6d9464dd1de64dd6f02` | [Previous project APK](https://github.com/eminogrande/s21-agent-phone/releases/download/s21-2026.12.13.2/Pocket-Agent-0.4-arm64.apk) · de.emin.agentphone 0.4 (4), development build. |
+| `Pocket-Agent-0.5-arm64.apk` | 5243500 | `89a5f0e637d0d08a58e6249eabb759b0fd864283439f06081a927c0e781e4e00` | [Previous project APK](https://github.com/eminogrande/s21-agent-phone/releases/download/s21-2026.12.13.3/Pocket-Agent-0.5-arm64.apk) · de.emin.agentphone 0.5 (5), development build. |
+| `Pocket-Agent-0.6-candidate.apk` | 6521452 | `ea08db22d54a948223048a3d9f5dd7e189e28c3d47c3df02bab8f51d34ee05c6` | First test build before prompt and microphone icon refinements. Superseded, not the release APK. |
 | `Pocket-Agent-0.5-candidate.apk` | 5243500 | `53bd6a433c1be27cd119372a3b16047d7bfbb9913bf6894661878ca9986be4c0` | First 0.5 candidate, superseded immediately after icon rendering failed the on-device check. Not the release APK. |
 | `Pocket-Agent-composer-check.apk` | 12715 | `57f5ba0f77b3255866a26afd075968f4e602f533b96589c3dc8f80ed3d5712cb` | Temporary same-signer UI check for one-line layout, Enter configuration, context capacity and centered icons. Replaced by the metrics check. |
 | `Pocket-Agent-metrics-check.apk` | 12715 | `f37c97ddd670c25485bf9bf19b58a854b44ba1481aad519a8a09bb8966209fcf` | Temporary tokenizer and native throughput check; removed after testing. |
@@ -67,4 +79,5 @@ The release provides a plain SHA256SUMS file using the names below. Some files h
 - **Installed packages:** compared on-device package versions and SHA-256 of the base APKs. Signal, WhatsApp, Brave, F-Droid and Tarkh passed Android signature verification. The local Pocket Agent development signer’s certificate SHA-256 is `9a3881a02731eaf2b2b8bed39fd2676c0d95b110acaa71e23564baebbf81d1ed`. Rebuilding with another keystore gives a different signer.
 - **Store:** both store APKs matched their GitHub release hashes, with the same signer (`3384c31fce4a7c008a8f7b2652bc48cc4321f1d2c877b18e30a4ed619af12f6b`). The updated store crashed before the browser was installed; the system version opened after removing only its update.
 - **Build:** Apple Silicon Mac, [JDK 17](https://www.azul.com/downloads/), [Android SDK](https://developer.android.com/tools/releases/platform-tools) Platform 36, Build Tools 36.0.0, NDK 27.1.12297006, SDK CMake 3.22.1 and Platform Tools 36.0.2 (ADB and fastboot). [Build steps](app/README.md). libmtp 1.1.23 was temporarily extracted for a connection check, not installed on the phone.
+- **Tests:** locally available Python 3.9.6, macOS speech synthesis and FFmpeg 9.0.1 for synthetic test fixtures. No speech samples or third-party models are release assets.
 - **Exclusions:** partial downloads, transient build outputs, raw diagnostic logs, partition readbacks, backups, signing keys, device identifiers and account data are deliberately not release assets. The prior OrangeFox download is not interchangeable with an individual device’s recovery backup. No private partition images are needed to build the app.

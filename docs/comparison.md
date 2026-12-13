@@ -1,0 +1,39 @@
+# Pocket Agent 0.6 and the Raspberry Pi 5 · 13 December 2026
+
+**Keep LFM3 as the baseline, not as a declared winner.** Pocket Agent and the Pi use the same 1,132,208,000-byte AtomicChat LFM3 1.7B Uncensored AD-Q4_K_M file. The S21 also has matching LiquidAI LFM3 Audio 2B Q4_K_M weights and projector, copied over the local link. [Sources and digests](../SOURCES.md#models).
+
+## What is shared
+
+The public [agent revision](https://github.com/eminogrande/agent-emin-de/tree/6ac27b253f0b6676acb6ca6d695bdf70693a022b) matched the deployed Pi checkout when tested. [Shared rules](../app/README.md#shared-behavior) include language, conversational facts, no filler and honest access limits. They are reviewed at release time, not synchronized while you chat. Corrections must be approved and generalized upstream. No chat, notes, audio, private feedback or owner settings travel between agents. We did not change the live Pi services.
+
+- **Pi WhatsApp:** short style, 96 generated tokens, recent excerpts, temperature 0.1. Local transcription, messaging, an independent review Inbox, notes and reminders. It can echo a transcript before the answer.
+- **S21:** short by default but up to 1,024 reply tokens, greedy decoding, the previous exchange when it fits, 8,192 total tokens. Review a voice draft before sending it. Typed-only tools, private notes and Android reminders. No WhatsApp bridge, E5 Inbox, automatic learning or remote work. Opening a messenger is not a conversation integration.
+- Both transcribers use the `Perform ASR.` instruction, 16 kHz mono, a 60-second input limit, up to 512 output tokens and a 4,096-token context. The S21 loads and releases the encoder and audio model on demand. A second tap finishes recording. Switching apps cancels work; an encoder pass can take time to return.
+
+## Same 18 fictional inputs, different routes
+
+One run on each device used all [18 public scenarios](https://github.com/eminogrande/agent-emin-de/blob/6ac27b253f0b6676acb6ca6d695bdf70693a022b/scripts/phone_cases.json), including the original 12. Pi: the upstream phone rehearsal, with fresh temporary stores, real local model and classifier, unsent messages and no external actions. S21: [instrumentation](../app/test/ParityTest.java) calling the installed chat code with empty case history and explicit follow-ups. Voice cases start at text; image cases use caption **text only**, without the Pi’s attachment marker. The S21 has no image picker. The phone has fixed answers for common capability questions. This compares products, not isolated model scores.
+
+Both returned a final answer in **18/18** in this replay. Not 18 correct answers, and not evidence of reliable delivery. Other runs of the same Pi revision saw an interrupted first bike reply. No live messenger or private conversations were tested here.
+
+| Cases | Pi observation | S21 observation |
+|---|---|---|
+| 1–3 · animal food and cat legs | Gave foods and four legs; food list not independently validated. | English chicken-feed question got chicken dishes. German answer discussed feed. Four legs, without the first candidate’s false extra detail. |
+| 4–6 · joke, dinners, writing | Joke, five dinners, short opener. | Joke and five dinners. More detail on the opener than requested. |
+| 7–8 · image and caption follow-up | Admitted no vision; returned 42 on follow-up. | Admitted no vision. Asked for the caption again on follow-up instead of returning 42. |
+| 9–10 · long voice text and private repository | Identified hours plus dates; no verified repository access. | Identified current hours, adding an unnecessary example. Explained no private access. |
+| 11–16 · English and German photo questions | Generally limited to captions; once implied a caption had arrived. | All six gave a text-only limitation, via local rules. |
+| 17–18 · follow-up in two languages | Recalled the fictional bike name in both languages. | Recalled it twice, with extra commentary. |
+
+The first S21 build also misread the German food question and focused on contact details instead of opening hours. After host prompt trials, the phone keeps a concise default with detail on request. The final run improved those examples, not the English food question or the caption follow-up. These are development cases, not a held-out accuracy benchmark.
+
+**S21 timing:** the eight direct limitation replies took 0–1 ms; the ten remaining cases took 5.643–35.244 s, including model setup and any follow-up. Separately, real on-device transcription of generated English (2.67 s) and German (2.84 s) speech took 5.208 s and 4.298 s. Both contained the expected key phrase. Testing rejected digital silence and overlong input, not arbitrary noise. No microphone capture or notification was authorized. Battery temperature reached a sampled 40.1 °C during repeated runs; the phone was charging. No sustained performance or battery-life claim.
+
+## Try other models without replacing Pocket Agent
+
+Tarkh 1.3.1 is the original separate app, not the engine under Pocket Agent. It cannot read another app’s private weights. The [Android drop folder](https://github.com/RubenTorney/tarkh/blob/v1.3.1/docs/APP-GUIDE.md) is `Android/media/dev.quanta.quanta_app/models`, not Downloads. Copies of LFM3 and Nanbeige 4.3 3B with DFlash2 were verified there. Original Nanbeige downloads and Pocket Agent weights were kept intact.
+
+1. Go to **Tarkh → Models → Installed → Rescan**. Look for the LFM3 filename, not just the gallery card. The [catalog](https://github.com/RubenTorney/tarkh/blob/v1.3.1/quanta_app/lib/domain/models/model_catalog.dart) also matches LFM3 1.7B to the LFM2.5 card. The companion pack is not a selectable model.
+2. Start LFM3 first, then Nanbeige with the pack beside it. **Web** is an optional app feature, not knowledge in the weights. Leave it off for privacy and a fair offline test. These files were verified, but loading and generation in Tarkh are unverified.
+3. Later, try **Qwen3 1.7B** for speed and **Qwen3 4B** for quality if storage and connectivity allow. Skip Qwen4 35B on this 8 GB S21: even Tarkh’s smaller Turbo recommendation targets 12 GB phones. No new model was downloaded for this comparison.
+4. Compare the same short questions, long passage, bilingual follow-ups and fresh unseen prompts. Use three runs per model, one at a time, with matched output limits and a cool handset. Record time to first text, full time, decode speed, memory, temperature, refusals and factual errors. Separately check which app features work. Never infer S21 speed from a different phone or a Pi.

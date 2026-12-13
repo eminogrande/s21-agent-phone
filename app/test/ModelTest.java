@@ -21,6 +21,9 @@ public final class ModelTest {
                 || Agent.launchTarget("Tell me about WhatsApp") != null
                 || Agent.launchTarget("Install F-Droid") != null)
             throw new AssertionError("Only exact app commands should launch an app");
+        String shared = LocalModel.prompt("", "", "Hi");
+        if (!shared.contains("Use facts from this chat.") || shared.contains("under 20 words")
+                || !shared.contains("Never ask for secrets.")) throw new AssertionError("Shared phone rules");
         File dir = Files.createTempDirectory("agent-test").toFile();
         try {
             try {
