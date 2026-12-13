@@ -28,10 +28,27 @@ size_t utf8_prefix(const std::string &text) {
     return back + 1 == width ? size : start;
 }
 
+llama_model_ptr load_model(JNIEnv *env, jstring path, bool vocabOnly) {
+    static const bool initialized = [] {
+        llama_log_set([](ggml_log_level, const char *, void *) {}, nullptr);
+        llama_backend_init();
+        return true;
+    }();
+    (void) initialized;
+    auto mp = llama_model_default_params();
+    mp.n_gpu_layers = 0;
+    mp.vocab_only = vocabOnly;
+    const char *file = env->GetStringUTFChars(path, nullptr);
+    if (!file) return nullptr;
+    llama_model_ptr model(llama_model_load_from_file(file, mp));
+    env->ReleaseStringUTFChars(path, file);
+    return model;
+}
+
 // Push one cumulative snapshot to the optional Java preview. A pending JNI
 // exception is left in place for the caller.
 bool emit_snapshot(JNIEnv *env, jobject preview, jmethodID update,
-                   const std::string &text, size_t &sent) {
+                   const std::string &text, size_t &sent, int prompt, int produced, double rate) {
     if (!preview) return true;
     if (env->ExceptionCheck()) return false;
     const size_t size = utf8_prefix(text);
@@ -40,7 +57,7 @@ bool emit_snapshot(JNIEnv *env, jobject preview, jmethodID update,
     if (!snapshot) return false;
     env->SetByteArrayRegion(snapshot, 0, static_cast<jsize>(size),
                             reinterpret_cast<const jbyte *>(text.data()));
-    if (!env->ExceptionCheck()) env->CallVoidMethod(preview, update, snapshot);
+    if (!env->ExceptionCheck()) env->CallVoidMethod(preview, update, snapshot, prompt, produced, rate);
     env->DeleteLocalRef(snapshot);
     if (env->ExceptionCheck()) return false;
     sent = size;
@@ -48,6 +65,33 @@ bool emit_snapshot(JNIEnv *env, jobject preview, jmethodID update,
 }
 
 }  // namespace
+
+// On demand: count message bodies separately, without prompt wrappers or model weights.
+extern "C" JNIEXPORT jint JNICALL
+Java_de_emin_agentphone_LocalModel_countChat(JNIEnv *env, jclass, jstring path, jobjectArray rows) {
+    try {
+        auto model = load_model(env, path, true);
+        if (!model) return -1;
+        const auto *vocab = llama_model_get_vocab(model.get());
+        const int size = env->GetArrayLength(rows);
+        int total = 0;
+        for (int i = 0; i < size; ++i) {
+            auto row = static_cast<jbyteArray>(env->GetObjectArrayElement(rows, i));
+            if (!row) return -1;
+            std::string text(env->GetArrayLength(row), '\0');
+            env->GetByteArrayRegion(row, 0, text.size(), reinterpret_cast<jbyte *>(text.data()));
+            env->DeleteLocalRef(row);
+            if (env->ExceptionCheck()) return -1;
+            // With a zero-capacity output llama_tokenize returns minus the required count.
+            int count = llama_tokenize(vocab, text.data(), text.size(), nullptr, 0, false, false);
+            if (count > 0 || count == INT32_MIN) return -1;
+            total -= count;
+        }
+        return total;
+    } catch (const std::exception &) {
+        return -1;
+    }
+}
 
 // Only the lightweight backend registry lives across requests. Model pages,
 // attention state, sampler and CPU workers are released on every exit.
@@ -69,22 +113,11 @@ Java_de_emin_agentphone_LocalModel_generate(JNIEnv *env, jclass cls, jstring pat
         if (preview) {
             jclass previewClass = env->GetObjectClass(preview);
             if (!previewClass) return nullptr;
-            update = env->GetMethodID(previewClass, "update", "([B)V");
+            update = env->GetMethodID(previewClass, "update", "([BIID)V");
             env->DeleteLocalRef(previewClass);
             if (!update) return nullptr;
         }
-        static const bool initialized = [] {
-            llama_log_set([](ggml_log_level, const char *, void *) {}, nullptr);
-            llama_backend_init();
-            return true;
-        }();
-        (void) initialized;
-        auto mp = llama_model_default_params();
-        mp.n_gpu_layers = 0;
-        const char *file = env->GetStringUTFChars(path, nullptr);
-        if (!file) return nullptr;
-        llama_model_ptr model(llama_model_load_from_file(file, mp));
-        env->ReleaseStringUTFChars(path, file);
+        auto model = load_model(env, path, false);
         if (!model) return nullptr;
         const auto *vocab = llama_model_get_vocab(model.get());
         std::string text(bytes, '\0');
@@ -95,6 +128,10 @@ Java_de_emin_agentphone_LocalModel_generate(JNIEnv *env, jclass cls, jstring pat
         if (count < 1) {
             env->ThrowNew(env->FindClass("java/lang/IllegalArgumentException"), "Context too long");
             return nullptr;
+        }
+        if (preview) {
+            env->CallVoidMethod(preview, update, nullptr, count, 0, 0.0);
+            if (env->ExceptionCheck()) return nullptr;
         }
         auto cp = llama_context_default_params();
         cp.n_ctx = count + limit;
@@ -113,7 +150,9 @@ Java_de_emin_agentphone_LocalModel_generate(JNIEnv *env, jclass cls, jstring pat
         size_t sent = 0;
         int fresh = 0;
         bool finished = false;
-        auto last = std::chrono::steady_clock::now();
+        int produced = 0;
+        double rate = 0;
+        auto last = std::chrono::steady_clock::now(), first = last;
         llama_token next = LLAMA_TOKEN_NULL;
         for (int pos = 0; pos < count + limit - 1;) {
             if (env->CallStaticBooleanMethod(cls, cancelled)) return nullptr;
@@ -137,19 +176,22 @@ Java_de_emin_agentphone_LocalModel_generate(JNIEnv *env, jclass cls, jstring pat
             int n = llama_token_to_piece(vocab, next, piece, sizeof(piece), 0, false);
             if (n < 0) return nullptr;
             response.append(piece, n);
+            auto now = std::chrono::steady_clock::now();
+            if (++produced == 1) first = now;
+            double seconds = std::chrono::duration<double>(now - first).count();
+            if (seconds > 0) rate = (produced - 1) / seconds;
             ++fresh;
-            if (sent == 0 || fresh >= 4 ||
-                std::chrono::steady_clock::now() - last >= std::chrono::milliseconds(120)) {
-                if (!emit_snapshot(env, preview, update, response, sent)) return nullptr;
+            if (sent == 0 || fresh >= 4 || now - last >= std::chrono::milliseconds(120)) {
+                if (!emit_snapshot(env, preview, update, response, sent, count, produced, rate)) return nullptr;
                 fresh = 0;
-                last = std::chrono::steady_clock::now();
+                last = now;
             }
         }
         response.resize(utf8_prefix(response));
         if (!finished) {
             response.append("\n\n[Reply limit reached. Type “continue” for more.]");
         }
-        if (!emit_snapshot(env, preview, update, response, sent)) return nullptr;
+        if (!emit_snapshot(env, preview, update, response, sent, count, produced, rate)) return nullptr;
         auto result = env->NewByteArray(response.size());
         if (result) env->SetByteArrayRegion(result, 0, response.size(),
                                              reinterpret_cast<const jbyte *>(response.data()));

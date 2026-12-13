@@ -2,6 +2,16 @@
 
 The release number identifies the whole phone snapshot. Pocket Agent has its own version. Dates are local project dates; older work below was documented retrospectively.
 
+## s21-2026.12.13.3 — Pocket Agent 0.5: centered controls and live model usage
+
+- Replaced font-dependent glyphs with a vector send triangle and a centered stop square. The circle now matches the one-line message field. Enter adds a line; only the triangle sends. Dragging through chat requests keyboard dismissal without forcing the view to the bottom.
+- Tap LFM3 1.7B to see the active model, saved chat token count, prompt/reply split and Home app settings. Only LFM3 is supported inside Pocket Agent. No model switch, permission, firmware or default launcher change.
+- Added a live 8,192-token context meter and generation rate. The app saves the latest measurement locally and resets it with Clear. The entire saved history is not the active prompt. No previous speed is invented for chats from older builds.
+- Fixed an invisible vector caught by the first device test. Android then confirmed matching control heights, centered send/stop pixels, newline configuration and the context meter. On the S21 a 56-token prompt produced 16 tokens at **10.2 tokens/s** during decoding. This short sample excludes prompt processing and is not a sustained benchmark.
+- Installed and reopened 0.5 over 0.4 without clearing chats. Verified the installed APK hash. The screen was locked for the swipe check; keyboard dismissal with the actual keyboard still needs an unlocked test. Removed the temporary test package.
+
+[Current phone](https://github.com/eminogrande/s21-agent-phone/blob/s21-2026.12.13.3/README.md) · [Files and digests](https://github.com/eminogrande/s21-agent-phone/blob/s21-2026.12.13.3/SOURCES.md)
+
 ## s21-2026.12.13.2 — Pocket Agent 0.4: longer chat, visible progress and cleaner controls
 
 - Updated the app in place. Removed the prototype Battery shortcut above the input; the typed battery command still works without inference. Changed the arrow to a smaller ↵ button with a 48 dp tap target. It becomes Stop during generation.

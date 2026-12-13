@@ -62,9 +62,22 @@ final class LocalModel {
         return prefix + turn("user", input) + "<|im_start|>assistant\n<think></think>";
     }
 
+    static final int CONTEXT = 8192;
+
     interface Preview {
-        void update(byte[] snapshot);
+        void update(byte[] snapshot, int promptTokens, int generatedTokens, double tokensPerSecond);
     }
+
+    static int chatTokens(File file, String[] messages) {
+        if (messages.length == 0) return 0;
+        if (file.length() != SIZE) return -1;
+        System.loadLibrary("agentchat");
+        byte[][] rows = new byte[messages.length][];
+        for (int i = 0; i < rows.length; i++) rows[i] = messages[i].getBytes(StandardCharsets.UTF_8);
+        return countChat(file.getAbsolutePath(), rows);
+    }
+
+    private static native int countChat(String path, byte[][] rows);
 
     static synchronized String reply(File file, String user, String answer, String input, Preview preview) {
         if (cancelled()) return null;

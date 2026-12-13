@@ -1,6 +1,6 @@
 # S21 Agent Phone
 
-**[2026-12-13 · S21 snapshot 2](https://github.com/eminogrande/s21-agent-phone/releases/tag/s21-2026.12.13.2)** · [Change history](CHANGELOG.md) · [Download inventory and SHA-256](SOURCES.md) · [Full recovery timeline](docs/bring-up.md) · [App instructions](app/README.md)
+**[2026-12-13 · S21 snapshot 3](https://github.com/eminogrande/s21-agent-phone/releases/tag/s21-2026.12.13.3)** · [Change history](CHANGELOG.md) · [Download inventory and SHA-256](SOURCES.md) · [Full recovery timeline](docs/bring-up.md) · [App instructions](app/README.md)
 
 A Samsung Galaxy S21 5G now boots RestlessOS and runs a local chat assistant. **Keep the working installation.** This is not a flashable ROM or an official GrapheneOS or RestlessOS release. Installing Pocket Agent requires no reset, root, firmware changes or bootloader operations.
 
@@ -11,23 +11,29 @@ A Samsung Galaxy S21 5G now boots RestlessOS and runs a local chat assistant. **
 | Device | SM-G991B / o1s, Exynos 2100, Samsung base G991BXXSJHZC2. Android reports file-based encryption, USB access and charging. |
 | OS | RestlessOS ARM64 AB 17.0.0-202611021750 standard image. Android 17 (API 37), build `2026110200`, reported Android patch level 2026-10-05. |
 | Boot | `sys.boot_completed=1`; reason `reboot,factory_reset`; running kernel `5.4.242-Hari-v5.2-AOSP-GSI`. OrangeFox was used earlier. The last recovery write was the October 6 Lineage 23.2 o1s recovery, **not** the LineageOS system. |
-| Home | Launcher3 is still the default. Pocket Agent can be selected under **Home** and reversed there. No always-running AI service or boot receiver. |
+| Home | Launcher3 is still the default. Tap the model name → **Home app settings** to choose Pocket Agent or switch back. No always-running AI service or boot receiver. |
 | Browser | Brave 1.101.63 ARM64 launched to its welcome screen. Android now routes HTTPS links to Brave. Vanadium WebView was present but no browser handled links before installation. |
 | Store | Restored the bundled GrapheneOS App Store 36 after 37 repeatedly crashed. See incident below. F-Droid 2.0.3 is also installed. |
 | Messaging | Signal 8.38.5 and WhatsApp 2.26.49.75 installed from their publishers. Launcher entries work; sign in or link accounts on the handset. The existing system Messaging update (19 over 16) was left untouched. |
-| Pocket Agent | **0.4** installed over 0.3. Streaming text, native Markdown and a smaller send control. Native Java and arm64 llama.cpp. No requested Android permissions. Locally debug-signed development APK; not a production signing channel. |
+| Pocket Agent | **0.5** installed over 0.4. Streaming text, native Markdown, live speed and context usage. Native Java and arm64 llama.cpp. No requested Android permissions. Locally debug-signed development APK; not a production signing channel. |
 | Offline model | LFM3 1.7B Uncensored AD-Q4_K_M verified and imported into Pocket Agent private storage. Loaded on demand, released after the answer. No Pi, Google account or cloud needed. |
 | Alternative | Tarkh 1.3.1 installed. Nanbeige 4.3 3B Boost and its DFlash2 companion copied and verified in **Downloads → Tarkh-S21**. Select them in Tarkh; generation there has not been tested. |
 
 ## Try it
 
-**New in 0.4:** tap **↵** to send. **■** stops generation and keeps the partial answer. No battery button above the composer. Long pastes no longer stop at 2,000 characters. Replies appear progressively, then display headings, bullets, emphasis and code. The reply limit is now 1,024 tokens instead of 96. Type **continue** if the limit notice appears. Backgrounding chat still stops inference. [Exact limits](app/README.md).
+**New in 0.5:** tap the triangle to send; keyboard Enter adds a line. During a reply the centered square stops generation and keeps the partial answer. The circle matches the one-line field height. Drag vertically through the conversation to dismiss the keyboard.
+
+**Tap LFM3 1.7B** to see saved chat tokens, the prompt and reply counts, model details and **Home app settings**. The header shows the active or last measured context out of 8,192 and generation speed. Measurements start with the next model reply on upgrade. Only the last exchange is reused when it fits, so saved chat tokens can exceed the context size. You do not need to clear older messages to free space. Clear removes history and resets the counters.
+
+**Long messages:** Long pastes no longer stop at 2,000 characters. Replies appear progressively, then display headings, bullets, emphasis and code. The reply limit is now 1,024 tokens instead of 96. Type **continue** if the limit notice appears. Backgrounding chat still stops inference. [Exact limits](app/README.md).
 
 Open Pocket Agent and ask **Show my battery**. Try **Open Brave**, **Open App Store**, **Open Signal**, **Open WhatsApp**, **Open F-Droid** or **Open Tarkh**. These are exact typed commands. Model output and chat history cannot launch apps. “Install F-Droid” opens its official website. No messages are sent by the assistant.
 
 For a new install, follow the [app instructions](app/README.md) and use the [model source](SOURCES.md#models). The APK does not contain weights. Keep Android’s existing launcher until the phone is tested. Turn off USB debugging after setup.
 
 ### What was verified
+
+- **0.5 on the S21:** the first icon drawing test failed on an invisible send shape. After setting explicit drawable dimensions, the button and one-line input matched in height and vertical center. Both icons had visible, centered pixel bounds within 1 px. Android reported a multiline editor with no send action. A separate test verified tokenizer counts and measured 56 input tokens, 16 generated tokens and **10.2 tokens/s** decoding. This excludes loading and prefill. The locked display prevented checking dismissal of a visible keyboard; verify with a vertical swipe after unlocking.
 
 - **0.4 on the S21:** rechecked the model’s SHA-256 and size, rendered styled text and code, accepted 3,500 characters in the composer, and checked the return symbol, 48 dp touch area and absence of the battery shortcut. A controlled 128-token test delivered 65 previews, first after 3.058 s, with a final preview matching the reply and an explicit limit notice. This test used a lower cap than normal chat to force the cutoff.
 - **Limitation:** a separate stress prompt with 450 repeated words produced 1,938 characters and 521 previews but failed the full counting assertion on the phone. The first text took 25.257 s and the turn took 126.052 s. The host passed the counting check. Streaming improves visibility, not speed or model accuracy. These were synthetic prompts; no chat content is in this release. Both temporary test builds were removed.

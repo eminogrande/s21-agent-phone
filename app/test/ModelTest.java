@@ -45,11 +45,27 @@ public final class ModelTest {
                         "Name the capital of Germany. Reply with the city only.", null);
                 if (followUp == null || !followUp.contains("Berlin")) throw new AssertionError(followUp);
                 String longer = String.join(" ", java.util.Collections.nCopies(450, "example"));
+                int one = LocalModel.chatTokens(LocalModel.weights(dir), new String[]{"Hello"});
+                if (one < 1 || LocalModel.chatTokens(LocalModel.weights(dir),
+                        new String[]{"Hello", "Hello"}) != 2 * one)
+                    throw new AssertionError("Saved message count");
                 ArrayList<String> frames = new ArrayList<>();
+                int[] totals = new int[2];
                 String result = LocalModel.reply(LocalModel.weights(dir), "", "",
                         longer + "\nCount from 1 to 100, separated by commas, without skipping any.",
-                        bytes -> frames.add(new String(bytes, StandardCharsets.UTF_8)));
-                if (frames.size() < 2 || result == null || result.length() < 250
+                        (bytes, prompt, generated, speed) -> {
+                            if (prompt < 450 || prompt + generated > LocalModel.CONTEXT
+                                    || generated < totals[1] || (generated > 1 && !(speed > 0)))
+                                throw new AssertionError("Invalid token counters");
+                            if (bytes == null) {
+                                totals[0] = prompt;
+                            } else {
+                                if (totals[0] != prompt) throw new AssertionError("Prompt drift");
+                                frames.add(new String(bytes, StandardCharsets.UTF_8));
+                            }
+                            totals[1] = generated;
+                        });
+                if (frames.size() < 2 || totals[1] <= 96 || result == null || result.length() < 250
                         || !result.equals(frames.get(frames.size() - 1))
                         || !result.contains("100") || result.contains("limit reached"))
                     throw new AssertionError("Incomplete streaming response: " + result);

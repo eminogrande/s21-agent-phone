@@ -1,15 +1,18 @@
 package de.emin.agentphone;
 
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.res.ColorStateList;
 import android.graphics.Color;
+import android.graphics.Path;
 import android.graphics.Typeface;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
-import android.graphics.drawable.InsetDrawable;
+import android.graphics.drawable.ShapeDrawable;
+import android.graphics.drawable.shapes.PathShape;
 import android.graphics.drawable.RippleDrawable;
 import android.os.Build;
 import android.os.Bundle;
@@ -17,14 +20,19 @@ import android.net.Uri;
 import android.provider.Settings;
 import android.text.InputType;
 import android.view.Gravity;
+import android.view.MotionEvent;
+import android.view.ViewConfiguration;
 import android.view.View;
 import android.view.Window;
 import android.view.WindowInsets;
 import android.view.WindowManager;
 import android.view.inputmethod.EditorInfo;
+import android.view.inputmethod.InputMethodManager;
 import android.widget.EditText;
 import android.widget.FrameLayout;
+import android.widget.ImageButton;
 import android.widget.LinearLayout;
+import android.widget.ProgressBar;
 import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -34,6 +42,7 @@ import org.json.JSONObject;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.InputStream;
@@ -52,7 +61,11 @@ public class MainActivity extends Activity {
     private TextView addModel;
     private LinearLayout messageBox;
     private ScrollView scroller;
-    private TextView emptyView, clearView, sendView;
+    private TextView emptyView, clearView, modelTitle, usage, speed;
+    private ImageButton sendView;
+    private ProgressBar contextBar;
+    private int promptTokens, replyTokens;
+    private double tokenRate;
     private EditText input;
     private LinearLayout pendingRow;
     private String partial;
@@ -85,6 +98,10 @@ public class MainActivity extends Activity {
         setContentView(buildUi());
         applyWindow();
         load();
+        promptTokens = prefs.getInt("promptTokens", 0);
+        replyTokens = prefs.getInt("replyTokens", 0);
+        tokenRate = prefs.getFloat("tokenRate", 0);
+        updateStats();
         renderHistory();
     }
 
@@ -112,22 +129,53 @@ public class MainActivity extends Activity {
         header.setPadding(dp(18), dp(10), dp(6), dp(6));
         LinearLayout titles = new LinearLayout(this);
         titles.setOrientation(LinearLayout.VERTICAL);
-        TextView title = makeText("Agent", 20, TEXT);
-        title.setTypeface(Typeface.DEFAULT_BOLD);
-        titles.addView(title);
-        titles.addView(makeText("On-device \u00b7 offline", 12, MUTED));
+        modelTitle = makeText("", 19, TEXT);
+        modelTitle.setTypeface(Typeface.DEFAULT_BOLD);
+        titles.addView(modelTitle);
+        usage = makeText("", 12, MUTED);
+        titles.addView(usage);
+        titles.setMinimumHeight(dp(48));
+        titles.setGravity(Gravity.CENTER_VERTICAL);
+        titles.setFocusable(true);
+        titles.setOnClickListener(v -> showModel());
         header.addView(titles, new LinearLayout.LayoutParams(0, -2, 1f));
+        speed = makeText("", 13, ACCENT);
+        speed.setPadding(dp(4), 0, dp(6), 0);
+        header.addView(speed);
         clearView = action("Clear", "Clear chat");
         clearView.setOnClickListener(v -> onClearTapped());
         header.addView(clearView);
-        TextView home = action("Home", "Open Home settings");
-        home.setOnClickListener(v -> openHomeSettings());
-        header.addView(home);
         root.addView(header);
+        contextBar = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
+        contextBar.setMax(LocalModel.CONTEXT);
+        contextBar.setProgressTintList(ColorStateList.valueOf(ACCENT));
+        contextBar.setProgressBackgroundTintList(ColorStateList.valueOf(FIELD));
+        root.addView(contextBar, new LinearLayout.LayoutParams(-1, dp(4)));
 
         FrameLayout body = new FrameLayout(this);
         root.addView(body, new LinearLayout.LayoutParams(-1, 0, 1f));
-        scroller = new ScrollView(this);
+        scroller = new ScrollView(this) {
+            private final int slop = ViewConfiguration.get(getContext()).getScaledTouchSlop();
+            private float downX, downY;
+            private boolean tracking;
+
+            // Observe the whole gesture, including drags that start over selectable text.
+            @Override public boolean dispatchTouchEvent(MotionEvent event) {
+                if (event.getActionMasked() == MotionEvent.ACTION_DOWN) {
+                    tracking = true;
+                    downX = event.getX();
+                    downY = event.getY();
+                } else if (tracking && event.getActionMasked() == MotionEvent.ACTION_MOVE) {
+                    float dy = Math.abs(event.getY() - downY);
+                    if (dy > slop && dy > Math.abs(event.getX() - downX)) {
+                        tracking = false;
+                        getContext().getSystemService(InputMethodManager.class)
+                                .hideSoftInputFromWindow(getWindowToken(), 0);
+                    }
+                }
+                return super.dispatchTouchEvent(event);
+            }
+        };
         scroller.setFillViewport(true);
         scroller.setClipToPadding(false);
         scroller.setPadding(0, dp(4), 0, dp(8));
@@ -157,44 +205,61 @@ public class MainActivity extends Activity {
         LinearLayout compose = new LinearLayout(this);
         compose.setOrientation(LinearLayout.HORIZONTAL);
         compose.setGravity(Gravity.BOTTOM);
+        compose.setBaselineAligned(false);
         compose.setPadding(dp(12), dp(6), dp(12), dp(12));
         input = new EditText(this);
         input.setHint("Message");
         input.setHintTextColor(MUTED);
         input.setTextColor(TEXT);
         input.setTextSize(16);
-        input.setBackground(round(FIELD, 24));
-        input.setPadding(dp(18), dp(12), dp(18), dp(12));
-        input.setMinHeight(dp(52));
-        input.setMaxLines(4);
         input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
                 | InputType.TYPE_TEXT_FLAG_MULTI_LINE);
-        input.setImeOptions(EditorInfo.IME_ACTION_SEND | EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING);
+        input.setImeOptions(EditorInfo.IME_ACTION_NONE | EditorInfo.IME_FLAG_NO_ENTER_ACTION
+                | EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING);
         input.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO);
-        input.setOnEditorActionListener((v, actionId, event) -> {
-            if (actionId == EditorInfo.IME_ACTION_SEND || actionId == EditorInfo.IME_ACTION_DONE) {
-                sendInput();
-                return true;
-            }
-            return false;
-        });
+        input.setIncludeFontPadding(false);
+        input.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
+        int size = Math.max(dp(48), input.getLineHeight() + dp(20));
+        input.setBackground(round(FIELD, 24));
+        input.setPadding(dp(18), dp(10), dp(18), dp(10));
+        input.setMinHeight(size);
+        input.setMaxLines(4);
         compose.addView(input, new LinearLayout.LayoutParams(0, -2, 1f));
-        sendView = makeText("\u21B5", 22, ON_ACCENT);
-        sendView.setGravity(Gravity.CENTER);
-        sendView.setContentDescription("Send message");
-        sendView.setFocusable(true);
-        // A 40dp icon with a full 48dp touch target.
-        sendView.setBackground(new InsetDrawable(ripple(ACCENT, 20), dp(4)));
+        sendView = new ImageButton(this);
+        sendView.setBackground(ripple(ACCENT, 48));
+        int inset = (size - dp(24)) / 2;
+        sendView.setPadding(inset, inset, inset, inset);
+        setReplying(false);
         sendView.setOnClickListener(v -> {
             if (partial != null) stopReply();
             else sendInput();
         });
-        LinearLayout.LayoutParams sendParams = new LinearLayout.LayoutParams(dp(48), dp(48));
-        sendParams.setMarginStart(dp(6));
-        sendParams.bottomMargin = dp(2);
+        LinearLayout.LayoutParams sendParams = new LinearLayout.LayoutParams(size, size);
+        sendParams.setMarginStart(dp(8));
         compose.addView(sendView, sendParams);
         root.addView(compose);
         return root;
+    }
+
+    void setReplying(boolean replying) {
+        Path icon = new Path();
+        if (replying) {
+            icon.addRoundRect(4, 4, 20, 20, 2, 2, Path.Direction.CW);
+        } else {
+            icon.moveTo(1, 2);
+            icon.lineTo(23, 12);
+            icon.lineTo(1, 22);
+            icon.lineTo(1, 14);
+            icon.lineTo(14, 12);
+            icon.lineTo(1, 10);
+            icon.close();
+        }
+        ShapeDrawable drawable = new ShapeDrawable(new PathShape(icon, 24, 24));
+        drawable.setIntrinsicWidth(dp(24));
+        drawable.setIntrinsicHeight(dp(24));
+        drawable.getPaint().setColor(ON_ACCENT);
+        sendView.setImageDrawable(drawable);
+        sendView.setContentDescription(replying ? "Stop reply" : "Send message");
     }
 
     private void applyWindow() {
@@ -214,8 +279,9 @@ public class MainActivity extends Activity {
                 int bottom = Math.max(bars.bottom, insets.getInsets(WindowInsets.Type.ime()).bottom);
                 if (v.getPaddingLeft() != bars.left || v.getPaddingTop() != bars.top
                         || v.getPaddingRight() != bars.right || v.getPaddingBottom() != bottom) {
+                    boolean follow = bottom > v.getPaddingBottom() && !scroller.canScrollVertically(1);
                     v.setPadding(bars.left, bars.top, bars.right, bottom);
-                    scrollDown();
+                    if (follow) scrollDown();
                 }
                 return insets;
             });
@@ -251,7 +317,9 @@ public class MainActivity extends Activity {
             }
             array.put(item);
         }
-        prefs.edit().putString(KEY, array.toString()).apply();
+        prefs.edit().putString(KEY, array.toString())
+                .putInt("promptTokens", promptTokens).putInt("replyTokens", replyTokens)
+                .putFloat("tokenRate", (float) tokenRate).apply();
     }
 
     private void renderHistory() {
@@ -361,11 +429,16 @@ public class MainActivity extends Activity {
                 Agent.reply(getApplicationContext(), previousUser, previousAssistant, text, this::preview));
     }
 
-    private void preview(byte[] snapshot) {
+    private void preview(byte[] snapshot, int prompt, int generated, double rate) {
         Thread source = Thread.currentThread();
-        String text = new String(snapshot, StandardCharsets.UTF_8);
+        String text = snapshot == null ? null : new String(snapshot, StandardCharsets.UTF_8);
         runOnUiThread(() -> {
             if (worker != source || partial == null || pendingRow == null) return;
+            promptTokens = prompt;
+            replyTokens = generated;
+            tokenRate = rate;
+            updateStats();
+            if (text == null) return;
             boolean follow = !scroller.canScrollVertically(1);
             partial = text;
             TextView bubble = (TextView) pendingRow.getChildAt(0);
@@ -427,8 +500,8 @@ public class MainActivity extends Activity {
         if (!busy) partial = null;
         boolean replying = partial != null;
         sendView.setKeepScreenOn(replying);
-        sendView.setText(replying ? "\u25A0" : "\u21B5");
-        sendView.setContentDescription(replying ? "Stop reply" : "Send message");
+        setReplying(replying);
+        if (!busy) updateStats();
         sendView.setEnabled(!busy || replying);
         sendView.setAlpha(sendView.isEnabled() ? 1f : 0.4f);
         if (busy) {
@@ -537,10 +610,56 @@ public class MainActivity extends Activity {
     private void clearChat() {
         cancelWork();
         messages.clear();
+        promptTokens = replyTokens = 0;
+        tokenRate = 0;
+        updateStats();
         messageBox.removeAllViews();
         updateEmpty();
         save();
         Toast.makeText(this, "Chat cleared", Toast.LENGTH_SHORT).show();
+    }
+
+    private void updateStats() {
+        boolean installed = addModel.getVisibility() == View.GONE;
+        String name = installed ? "LFM3 1.7B" : "No model";
+        modelTitle.setText(name + " ▾");
+        int used = promptTokens + replyTokens;
+        usage.setText(used == 0 && !messages.isEmpty() ? "Context — / 8,192" :
+                String.format(Locale.US, "Context %,d / %,d · %.0f%%",
+                        used, LocalModel.CONTEXT, 100.0 * used / LocalModel.CONTEXT));
+        contextBar.setProgress(used);
+        speed.setText(tokenRate > 0 ? String.format(Locale.US, "%.1f tok/s", tokenRate) : "— tok/s");
+    }
+
+    private void showModel() {
+        File model = LocalModel.weights(getFilesDir());
+        boolean ready = model.isFile();
+        String[] saved = new String[messages.size()];
+        for (int i = 0; i < saved.length; i++) saved[i] = messages.get(i).text;
+        String details = (ready ? "Offline · 1.13 GB · Only supported model" : "Tap Add model to import LFM3.")
+                + "\n\n" + usage.getText() + "\n"
+                + String.format(Locale.US, "%,d prompt + %,d reply tokens\n", promptTokens, replyTokens)
+                + speed.getText() + " · generation only"
+                + "\n\nOnly the last exchange is reused when it fits. You don’t need to clear older messages to free context.";
+        AlertDialog dialog = new AlertDialog.Builder(this)
+                .setTitle(ready ? "LFM3 1.7B Uncensored" : "No model installed")
+                .setMessage(details + (ready ? "\n\nCounting saved chat…" : ""))
+                .setNeutralButton("Home app settings", (d, which) -> openHomeSettings())
+                .setPositiveButton("Close", null).show();
+        if (!ready) return;
+        new Thread(() -> {
+            int tokens;
+            try {
+                tokens = LocalModel.chatTokens(model, saved);
+            } catch (RuntimeException | LinkageError failure) {
+                tokens = -1;
+            }
+            String total = tokens < 0 ? "Token count unavailable" :
+                    String.format(Locale.US, "Saved chat: %,d tokens · %d messages", tokens, saved.length);
+            runOnUiThread(() -> {
+                if (dialog.isShowing() && !isDestroyed()) dialog.setMessage(details + "\n\n" + total);
+            });
+        }, "chat-token-count").start();
     }
 
     private void openHomeSettings() {

@@ -1,4 +1,4 @@
-# S21 sources and checksums · s21-2026.12.13.2
+# S21 sources and checksums · s21-2026.12.13.3
 
 This is an inventory of the phone project, not a set of instructions to flash all these files. **Only the installed applications section describes the current APK set managed or observed during this work.** It is not an inventory of private user apps or every Android system package.
 
@@ -10,7 +10,7 @@ The release provides a plain SHA256SUMS file using the names below. Some files h
 
 | File | Bytes | SHA-256 | Source and purpose |
 |---|---:|---|---|
-| `Pocket-Agent-0.4-arm64.apk` | 5243500 | `d3e5414ac348f693feebbdee6c0903da68cca95c3dfac6d9464dd1de64dd6f02` | [Project APK](https://github.com/eminogrande/s21-agent-phone/releases/download/s21-2026.12.13.2/Pocket-Agent-0.4-arm64.apk) · de.emin.agentphone 0.4 (4), development build. |
+| `Pocket-Agent-0.5-arm64.apk` | 5243500 | `89a5f0e637d0d08a58e6249eabb759b0fd864283439f06081a927c0e781e4e00` | [Project APK](https://github.com/eminogrande/s21-agent-phone/releases/download/s21-2026.12.13.3/Pocket-Agent-0.5-arm64.apk) · de.emin.agentphone 0.5 (5), development build. |
 | `Bravearm64Universal.apk` | 215094011 | `6732b97211367987c5722584e45f6b96283754a4ce2055b0276abc914ccc333c` | [Brave 1.101.63](https://github.com/brave/brave-browser/releases/download/v1.101.63/Bravearm64Universal.apk) · com.brave.browser (430106304). Publisher asset digest matched. Browser role and welcome screen verified. |
 | `Signal.apk` | 118084319 | `6aba97e2bb592acc281024d48511c96dae66f528461181fe164999e3c0ae2c78` | [Signal 8.38.5](https://updates.signal.org/android/Signal-Android-website-prod-universal-release-8.38.5.apk) · org.thoughtcrime.securesms (179102). Website distribution; update manifest hash and [signer](https://signal.org/android/apk/) matched. |
 | `WhatsApp.apk` | 174638550 | `746867528554699d6f5ae39f3c7444d980ea1361c1ed6f050705bfd6f6114643` | [WhatsApp 2.26.49.75](https://www.whatsapp.com/download/android) · com.whatsapp (264907516). Direct publisher download; both signing keys match [WhatsApp’s published fingerprints](https://www.whatsapp.com/.well-known/assetlinks.json). Temporary CDN URLs deliberately omitted. |
@@ -55,6 +55,10 @@ The release provides a plain SHA256SUMS file using the names below. Some files h
 | `Pocket-Agent-0.3-arm64.apk` | 5223020 | `5b821923852ea456de768bc19f966e6efe7c9491b1281cbfc2400d696a71e668` | [Previous project APK](https://github.com/eminogrande/s21-agent-phone/releases/download/s21-2026.12.13.1/Pocket-Agent-0.3-arm64.apk) · de.emin.agentphone 0.3 (3), development build. |
 | `Pocket-Agent-check-0.4.apk` | 12715 | `182b25b9cf4aeffe2b51c22a3cbe12dc350fe48606599f0fade02832890b8de8` | First temporary 0.4 test: model hash, Markdown and a repetitive stress prompt. Superseded by the bounded check. |
 | `Pocket-Agent-check-0.4b.apk` | 12715 | `45789dea6e89011ff43eaebea0be8af98c298127c641292ad34be55e342974a0` | Temporary 0.4 verification of the composer, model digest, Markdown and a forced 128-token reply limit. Removed after testing. |
+| `Pocket-Agent-0.4-arm64.apk` | 5243500 | `d3e5414ac348f693feebbdee6c0903da68cca95c3dfac6d9464dd1de64dd6f02` | [Previous project APK](https://github.com/eminogrande/s21-agent-phone/releases/download/s21-2026.12.13.2/Pocket-Agent-0.4-arm64.apk) · de.emin.agentphone 0.4 (4), development build. |
+| `Pocket-Agent-0.5-candidate.apk` | 5243500 | `53bd6a433c1be27cd119372a3b16047d7bfbb9913bf6894661878ca9986be4c0` | First 0.5 candidate, superseded immediately after icon rendering failed the on-device check. Not the release APK. |
+| `Pocket-Agent-composer-check.apk` | 12715 | `57f5ba0f77b3255866a26afd075968f4e602f533b96589c3dc8f80ed3d5712cb` | Temporary same-signer UI check for one-line layout, Enter configuration, context capacity and centered icons. Replaced by the metrics check. |
+| `Pocket-Agent-metrics-check.apk` | 12715 | `f37c97ddd670c25485bf9bf19b58a854b44ba1481aad519a8a09bb8966209fcf` | Temporary tokenizer and native throughput check; removed after testing. |
 | `Pocket-Agent-check.apk` | 12715 | `2d3a53fe00f78b56b24a1c3515576c91a658f2ce7181cfd3b9dff7d6531e69f9` | Temporary same-signer test package (de.emin.agentphone.test), used for the local model and intent checks and removed. Not a runtime dependency. |
 
 ## Verification and environment
